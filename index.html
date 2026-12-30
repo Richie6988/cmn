@@ -3,80 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prénomz — trouvez le prénom de votre bébé</title>
-<meta name="claude:search" content="Application pour choisir le prénom de bébé : 2 366 prénoms avec étymologie, origine et statistiques de naissances en France depuis 1900. On filtre avec des règles, on swipe à deux façon appli de rencontre, on départage en tournoi, on invente des prénoms et on fait parier les amis. Interface douce aux tons corail et violet.">
-<meta name="description" content="2 400+ prénoms avec étymologie, origine et statistiques INSEE. Swipe à deux, battle, générateur, paris entre amis.">
-<meta name="theme-color" content="#FFF6EE">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍼</text></svg>">
+<title>Say my name — le prénom de votre bébé</title>
+<meta name="claude:search" content="Say my name aide à choisir le prénom de bébé : un questionnaire de départ (fille ou garçon, composé, nom de famille, origines, popularité) filtre 2 366 prénoms avec leur sens et leur origine. On swipe ensuite à un ou à deux façon appli de rencontre, on départage en tournoi, on invente des prénoms et on fait parier les amis. Style stickers pastel avec une mascotte en bulle de BD.">
+<meta name="description" content="Trouvez le prénom de votre bébé : questionnaire, swipe à deux, battle, prénoms inventés et paris entre amis.">
+<meta name="theme-color" content="#FFF8F0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M40 22H60C78 22 88 32 88 49C88 66 78 76 60 76H42L25 90L29 73C19 69 12 61 12 49C12 32 22 22 40 22Z' fill='%23FF9EC0' stroke='%232B1D3F' stroke-width='6' stroke-linejoin='round'/%3E%3Ccircle cx='38' cy='48' r='6' fill='%232B1D3F'/%3E%3Ccircle cx='62' cy='48' r='6' fill='%232B1D3F'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
 
 <header class="topbar">
-  <a class="brand" href="#explore" aria-label="Accueil">
-    <span class="brand-mark">P</span><span class="brand-name">Prénom<em>z</em></span>
-  </a>
+  <a class="brand" href="#swipe" aria-label="Say my name, accueil"><span id="brandMark"></span><span class="brand-name">say my <b>name</b></span></a>
   <nav class="tabs" id="tabs" aria-label="Navigation principale"></nav>
   <div class="top-actions">
-    <button class="btn ghost" id="profileBtn" title="Changer de parent"></button>
-    <button class="btn soft" id="rulesBtn"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Règles</span><b class="badge" id="rulesBadge" hidden></b></button>
+    <button class="btn" id="profileBtn" title="Changer de parent"></button>
+    <button class="btn soft sm" id="rulesBtn" data-rules><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Critères</span><b class="badge" id="rulesBadge" hidden></b></button>
   </div>
 </header>
 
 <main id="app">
-  <!-- DÉCOUVRIR -->
-  <section class="view on" id="view-explore">
-    <div class="hero">
-      <h1>Le prénom parfait<br><span class="grad">existe déjà.</span> Ou pas encore.</h1>
-      <p class="sub"><b id="countAll">2 400</b> prénoms, leur étymologie, leur histoire en chiffres INSEE — et des outils pour décider à deux sans se fâcher.</p>
-      <nav class="onboard" aria-label="Par où commencer">
-        <a href="#swipe"><span class="e">💞</span><b>Swiper à deux</b><small>Seuls les prénoms que vous aimez tous les deux sont gardés</small></a>
-        <a href="#list"><span class="e">⚔️</span><b>Départager</b><small>Battle entre vos finalistes, vote de la famille</small></a>
-        <a href="#lab"><span class="e">🧪</span><b>Inventer</b><small>Un prénom qui n'existe pas encore + des phrases à partager</small></a>
-        <a href="#bets"><span class="e">🎲</span><b>Faire parier</b><small>Les amis devinent prénom, date et poids</small></a>
-      </nav>
-      <div class="search">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-        <input id="q" type="search" aria-label="Chercher un prénom, une origine ou un sens" placeholder="Prénom, origine ou sens : « lumière », « breton »…" autocomplete="off">
+  <!-- QUESTIONNAIRE -->
+  <section class="view" id="view-start" aria-labelledby="wizQ">
+    <div class="wizard">
+      <div class="wiz-top">
+        <button class="icon-btn" id="wizBack" aria-label="Question précédente"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="wiz-dots" id="wizDots" aria-hidden="true"></div>
+        <button class="link" id="wizSkip">Tout passer</button>
       </div>
-      <div class="chips" id="quickChips" aria-label="Règles rapides"></div>
-    </div>
-    <div class="toolbar">
-      <div class="seg" id="genderSeg">
-        <button data-g="all" class="on">Tous</button><button data-g="F">Filles</button><button data-g="M">Garçons</button><button data-g="X">Mixtes</button>
+      <div class="wiz-body" id="wizBody"></div>
+      <div class="wiz-foot" id="wizFoot">
+        <p class="wiz-count" aria-live="polite"><b data-count id="wizCount"></b><span>prénoms possibles</span></p>
+        <button class="btn primary lg" id="wizNext">Suivant</button>
       </div>
-      <label class="switch"><input type="checkbox" id="groupToggle" checked><span></span>Regrouper les orthographes</label>
-      <select id="sortSel" aria-label="Trier">
-        <option value="recent">Populaires aujourd'hui</option>
-        <option value="trend">En pleine ascension</option>
-        <option value="rare">Pépites rares</option>
-        <option value="total">Les plus donnés depuis 1900</option>
-        <option value="az">A → Z</option>
-        <option value="harmony">Harmonie avec notre nom</option>
-        <option value="random">Au hasard</option>
-      </select>
     </div>
-    <p class="result-count" id="resultCount"></p>
-    <div class="grid" id="grid"></div>
-    <div id="sentinel"></div>
   </section>
 
   <!-- SWIPE -->
   <section class="view" id="view-swipe">
-    <div class="swipe-head">
-      <div>
-        <h2>Mode Swipe</h2>
-        <p class="sub" id="swipeSub">Glissez à droite si vous aimez, à gauche sinon. En mode duo, un match = vous l'aimez tous les deux.</p>
-      </div>
-      <div class="seg" id="deckSeg">
-        <button data-d="mix" class="on">Mix</button><button data-d="top">Populaires</button><button data-d="rare">Pépites</button><button data-d="vintage">Vintage</button>
-      </div>
-    </div>
+    <h1 class="sr-only">Swipe</h1>
+    <div class="crit" data-crit></div>
+    <p class="swipe-sub" id="swipeSub"></p>
     <div class="deck-wrap">
       <div class="deck" id="deck"></div>
       <div class="deck-actions">
@@ -84,7 +54,7 @@
         <button class="round nope" id="nopeBtn" title="Non (←)" aria-label="Non"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <button class="round super" id="superBtn" title="Coup de cœur (↑)" aria-label="Coup de cœur"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
         <button class="round like" id="likeBtn" title="J'aime (→)" aria-label="J'aime"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.4 4.5 7.2 4.5c2 0 3.5 1.1 4.8 2.8 1.3-1.7 2.8-2.8 4.8-2.8 3.8 0 6.1 3.8 4.7 7.2C19.5 16.4 12 21 12 21z"/></svg></button>
-        <button class="round listen" id="sayBtn" title="Écouter" aria-label="Écouter le prénom"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+        <button class="round listen" id="sayBtn" title="Dites-le à voix haute" aria-label="Écouter le prénom"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
       </div>
       <p class="sr-only" id="swipeLive" aria-live="polite"></p>
       <p class="hint">Clavier : ← non · → oui · ↑ coup de cœur · ↓ annuler</p>
@@ -92,16 +62,33 @@
     <div class="duo card-soft" id="duoBox"></div>
   </section>
 
+  <!-- EXPLORER -->
+  <section class="view" id="view-explore">
+    <div class="view-head"><h1 class="vt">Explorer</h1><p class="sub">Tous les prénoms qui passent vos critères. Touchez-en un pour connaître son histoire.</p></div>
+    <div class="crit" data-crit></div>
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" aria-label="Chercher un prénom, une origine ou un sens" placeholder="Un prénom, un sens (« lumière »), une origine…" autocomplete="off">
+    </div>
+    <div class="toolbar">
+      <div class="seg" id="sortSeg" role="group" aria-label="Trier"><button data-s="recent">Populaires</button><button data-s="rare">Rares</button><button data-s="az">A → Z</button><button data-s="random">Au hasard</button></div>
+      <label class="switch"><input type="checkbox" id="groupToggle" checked><span></span>Regrouper les orthographes</label>
+    </div>
+    <p class="result-count" id="resultCount"></p>
+    <div class="grid" id="grid"></div>
+    <div id="sentinel"></div>
+  </section>
+
   <!-- LISTE + BATTLE -->
   <section class="view" id="view-list">
     <div class="list-head">
       <div>
-        <h2>Notre shortlist</h2>
-        <p class="sub">Les prénoms retenus. Lancez une battle pour départager, partagez la liste à la famille.</p>
+        <h1 class="vt">Ma liste</h1>
+        <p class="sub">Vos prénoms retenus. Départagez-les en battle, puis faites voter la famille.</p>
       </div>
       <div class="row">
-        <button class="btn primary" id="battleBtn">⚔️ Lancer la battle</button>
-        <button class="btn soft" id="shareListBtn">Partager la liste</button>
+        <button class="btn primary" id="battleBtn">Lancer la battle</button>
+        <button class="btn" id="shareListBtn">Faire voter la famille</button>
       </div>
     </div>
     <div id="battleArea"></div>
@@ -110,12 +97,11 @@
 
   <!-- LABO -->
   <section class="view" id="view-lab">
-    <h2>Le Labo</h2>
-    <p class="sub">Inventez un prénom qui n'existe pas encore, ou mettez votre favori en scène.</p>
+    <div class="view-head"><h1 class="vt">Le Labo</h1><p class="sub">Inventez un prénom qui n'existe pas encore, ou mettez votre favori en scène.</p></div>
     <div class="lab-grid">
       <div class="card-soft">
-        <h3>🧪 Générateur de prénoms inédits</h3>
-        <p class="muted">Une IA légère (chaîne de Markov) apprend la musique des prénoms d'une origine et compose des prénoms absents de la base.</p>
+        <h3>Inventer un prénom</h3>
+        <p class="muted">Le générateur apprend la musique des prénoms d'une origine et compose des prénoms qui n'existent nulle part.</p>
         <div class="form-row">
           <label>Pour<select id="genG"><option value="F">une fille</option><option value="M">un garçon</option><option value="X">les deux</option></select></label>
           <label>Inspiration<select id="genStyle"></select></label>
@@ -124,12 +110,12 @@
           <label>Commence par<input id="genStart" maxlength="3" placeholder="ex : Al"></label>
           <label>Longueur<select id="genLen"><option value="short">Courte (3-5)</option><option value="mid" selected>Moyenne (5-7)</option><option value="long">Longue (7-10)</option></select></label>
         </div>
-        <button class="btn primary wide" id="genBtn">✨ Générer 12 prénoms</button>
+        <button class="btn primary wide" id="genBtn">Inventer 12 prénoms</button>
         <div class="gen-out" id="genOut" aria-live="polite"></div>
       </div>
       <div class="card-soft">
-        <h3>✍️ Générateur de phrases</h3>
-        <p class="muted">Faire-part, toast, acrostiche, horoscope… à partir du prénom et de son étymologie.</p>
+        <h3>Une phrase avec le prénom</h3>
+        <p class="muted">Faire-part, toast, acrostiche, horoscope… à partir du prénom et de son sens.</p>
         <div class="form-row">
           <label>Prénom<input id="phName" maxlength="40" list="phList" placeholder="ex : Gabriel"><datalist id="phList"></datalist></label>
           <label>Ton<select id="phTone">
@@ -142,7 +128,7 @@
             <option value="pitch">Pitch façon startup</option>
           </select></label>
         </div>
-        <button class="btn primary wide" id="phBtn">🎲 Générer une phrase</button>
+        <button class="btn primary wide" id="phBtn">Écrire une phrase</button>
         <div class="phrase" id="phOut" aria-live="polite"></div>
       </div>
     </div>
@@ -150,8 +136,7 @@
 
   <!-- PARIS -->
   <section class="view" id="view-bets">
-    <h2>Les paris des copains</h2>
-    <p class="sub">Créez un tableau de paris : vos proches devinent le prénom, la date et le poids. À la naissance, révélation et classement.</p>
+    <div class="view-head"><h1 class="vt">Les paris</h1><p class="sub">Vos proches devinent le prénom, la date et le poids. Le grand jour, révélation et classement.</p></div>
     <div id="betsArea"></div>
   </section>
 
@@ -163,9 +148,9 @@
 
 <aside class="drawer" id="rulesDrawer">
   <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
-    <div class="drawer-head"><h2 id="rulesTitle" class="h3">Règles de gestion</h2><button class="icon-btn" data-close aria-label="Fermer">✕</button></div>
+    <div class="drawer-head"><div><h2 id="rulesTitle">Vos critères</h2><p aria-live="polite"><span data-count id="rulesCount"></span> prénoms</p></div><button class="icon-btn" data-close aria-label="Fermer">✕</button></div>
     <div class="drawer-body" id="rulesBody"></div>
-    <div class="drawer-foot"><button class="btn ghost" id="resetRules">Réinitialiser</button><button class="btn primary" data-close id="applyRules">Voir les prénoms</button></div>
+    <div class="drawer-foot"><button class="btn ghost" id="resetRules">Tout effacer</button><button class="btn primary" data-close id="applyRules">Voir les prénoms</button></div>
   </div>
 </aside>
 
@@ -173,7 +158,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
-<footer class="foot">Données : <a href="https://www.insee.fr/fr/statistiques/2540004" target="_blank" rel="noopener">INSEE, Fichier des prénoms 1900‑2021</a> · origines : <a href="https://www.data.gouv.fr/" target="_blank" rel="noopener">Super Prénom / data.gouv.fr</a> (Licence Ouverte 2.0) + compléments. Tout reste dans votre navigateur.</footer>
+<footer class="site-foot">Say my name · Données : <a href="https://www.insee.fr/fr/statistiques/2540004" target="_blank" rel="noopener">INSEE</a> et <a href="https://www.data.gouv.fr/" target="_blank" rel="noopener">Super Prénom / data.gouv.fr</a> (Licence Ouverte 2.0). Tout reste dans votre navigateur.</footer>
 
 <script src="data/names.js"></script>
 <script src="js/app.js"></script>

@@ -85,15 +85,13 @@ for p in tot:
     if re.search(r'Sanskrit|Hindi', o): rel.append('hin')
     if MYT.search(m) and not rel: rel.append('myt')
     peak = year[p].most_common(1)[0][0]
-    out.append({'n': title(p), 'g': g, 't': tot[p], 'r': rec[p], 'l': last[p], 'y': peak,
-                'd': dec[p], 'o': o, 'm': m, 'k': k, 'fam': title(root), 'rel': rel,
+    out.append({'n': title(p), 'g': g, 't': tot[p], 'r': rec[p], 'l': last[p], 'o': o, 'm': m, 'k': k, 'fam': title(root), 'rel': rel,
                 'f': fete.get(strip(p), ''), 'c': 1 if '-' in p else 0})
 
 out.sort(key=lambda x: -x['r'])
 with open(os.path.join(HERE, '..', 'data', 'names.js'), 'w', encoding='utf-8') as fh:
     fh.write('/* Généré par scripts/build_names.py — Sources : INSEE Fichier des prénoms (1900-2021), '
              'Super Prénom / data.gouv.fr (Licence Ouverte 2.0), compléments maison. */\n')
-    fh.write('window.NAMES_DECADES=' + json.dumps(DECADES) + ';\n')
     fh.write('window.NAMES=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('Sans origine (populaires) :', ', '.join(missing))
 print(len(out), 'prénoms', collections.Counter(x['g'] for x in out), collections.Counter(r for x in out for r in x['rel']))
