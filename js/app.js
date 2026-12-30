@@ -7,12 +7,25 @@ const N = window.NAMES || [];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const strip = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const letters = s => strip(s).replace(/[^a-z]/g, '');
-const fmt = n => Number(n).toLocaleString('fr-FR');
+/* Langue : choix enregistré, sinon celle du navigateur (français, sinon anglais). Clés de traduction = texte français (js/i18n.js). */
+const LANG = (() => { try { const l = JSON.parse(localStorage.getItem('saymyname.v1') || '{}').lang; if (l === 'fr' || l === 'en') return l; } catch (e) { /* */ } return /^fr\b/i.test((navigator.languages || [])[0] || navigator.language || '') ? 'fr' : 'en'; })();
+const DICT = LANG === 'fr' ? {} : (window.I18N || {})[LANG] || {};
+const L = (s, ...v) => { let r = DICT[s] ?? s; v.forEach((x, i) => { r = r.split('{' + i + '}').join(x); }); return r; };
+const LOC = LANG === 'fr' ? 'fr-FR' : /^en/i.test(navigator.language || '') ? navigator.language : 'en-GB';
+document.documentElement.lang = LANG;
+const fmt = n => Number(n).toLocaleString(LOC);
+const many = n => LANG === 'fr' ? n > 1 : n !== 1;
+const PL = (n, one, more, ...v) => L(many(n) ? more : one, fmt(n), ...v);
+const Q = s => L('« {0} »', s);
+const ori = o => LANG === 'fr' ? o : String(o).replace(/[^\/+]+/g, p => p.replace(p.trim(), L(p.trim())));
+const fete = f => LANG === 'fr' ? f : String(f).replace(/[^\d\s]+$/, m => L(m));
+const kg = w => LANG === 'fr' ? String(w).replace('.', ',') : String(w);
+const MEAN = LANG === 'en' && window.MEAN_EN || {};
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const lcFirst = s => !s || /^(Dieu|Yahvé|Allah|Seigneur)\b/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
-const G_LABEL = { F: 'Fille', M: 'Garçon', X: 'Mixte' };
-const REL = { chr: 'Saint du calendrier', bib: 'Biblique', isl: 'Connotation musulmane', hin: 'Hindoue', myt: 'Mythologie' };
+const lcFirst = s => !s || /^(Dieu|Yahvé|Allah|Seigneur|God|Yahweh|Lord|Christ|Easter|Christmas|June|Saint|Ireland|Alsatian|African|Arabic|Basque|Breton|English|French|German|Germanic|Hawaiian|Hispanic|Irish|Italian|Latin|Occitan|Portuguese|Provençal|Russian|Scandinavian|Spanish|Turkish|West|Welsh|Greek|Celtic|Roman|Slavic|Jewish|Jean|Marie|Pierre|Anne|Lou|Lili|Lilly|Lily|Léo|Marc|Mohamed|Fatima|François)\b/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
+const G_LABEL = { F: L('Fille'), M: L('Garçon'), X: L('Mixte') };
+const REL = { chr: L('Saint du calendrier'), bib: L('Biblique'), isl: L('Connotation musulmane'), hin: L('Hindoue'), myt: L('Mythologie') };
 const ICON = {
   explore: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
   swipe: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="17" rx="3"/><path d="M3 7v10M21 7v10"/></svg>',
@@ -23,7 +36,7 @@ const ICON = {
   say: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg>',
   share: '<svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>',
 };
-const TABS = [['swipe', 'Swipe'], ['explore', 'Explorer'], ['list', 'Ma liste'], ['lab', 'Labo'], ['bets', 'Paris']];
+const TABS = [['swipe', L('Swipe')], ['explore', L('Explorer')], ['list', L('Ma liste')], ['lab', L('Labo')], ['bets', L('Paris')]];
 
 /* Mascotte : une bulle de BD qui « dit » les prénoms. v = accessoires (b nœud, t mèche, w yeux rieurs, o bouche ronde, q point d'interrogation, s étincelles) */
 function MASCOT(v = '', c = 'var(--pink)') {
@@ -40,7 +53,7 @@ function MASCOT(v = '', c = 'var(--pink)') {
   </svg>`;
 }
 /* Familles d'origines proposées dans le questionnaire */
-const FAMS = [['latin', 'Latine & grecque'], ['hebr', 'Hébraïque'], ['germ', 'Germanique & nordique'], ['celte', 'Celte, bretonne & basque'], ['orient', 'Arabe, turque & perse'], ['world', 'Bout du monde']];
+const FAMS = [['latin', L('Latine & grecque')], ['hebr', L('Hébraïque')], ['germ', L('Germanique & nordique')], ['celte', L('Celte, bretonne & basque')], ['orient', L('Arabe, turque & perse')], ['world', L('Bout du monde')]];
 const FAM_RE = { latin: /^(Latin|Grec|Italien|Espagnol|Portugais|Catalan|Occitan|Français)$/, hebr: /^(Hébraïque|Araméen|Babylonien)$/, germ: /^(Germanique|Scandinave|Anglo-Saxon|Slave)$/, celte: /^(Celte|Breton|Basque|Gaélique)$/, orient: /^(Arabe|Turc|Perse|Berbère)$/ };
 const famOf = o => Object.keys(FAM_RE).find(k => FAM_RE[k].test(o)) || 'world';
 
@@ -53,6 +66,7 @@ N.forEach((x, i) => {
   x.po = x.op[0];
   x.fa = famOf(x.po);
   x.ms = strip(x.m); x.os = strip(x.o); x.gk = x.k + '|' + x.g;
+  x.ms2 = LANG === 'fr' ? '' : strip(MEAN[x.m] || ''); x.os2 = LANG === 'fr' ? '' : strip(ori(x.o));
   byName.set(x.n, x); byStrip.set(x.s, x);
   if (!groups.has(x.k)) groups.set(x.k, []); groups.get(x.k).push(x);
   if (!ggroups.has(x.gk)) ggroups.set(x.gk, []); ggroups.get(x.gk).push(x);
@@ -62,9 +76,30 @@ N.forEach((x, i) => {
 ['F', 'M'].forEach(g => {
   N.filter(x => x.g === g || x.g === 'X').sort((a, b) => b.l - a.l).forEach((x, i) => { if (x.g === g || !x.rk) x.rk = i + 1; });
 });
+/* Familles de racine (Matthieu, Mathieu, Matthew, Mateo, Mahé…) : même famille dans la base, même sens et même début, ou « forme de … » */
+const roots = new Map();
+{
+  const par = new Map(), find = a => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) par.set(a, b); };
+  const byFam = new Map(), byCore = new Map();
+  const REF = /(?:forme|diminutif|variante|derive|feminin|masculin|hypocoristique|contraction|abreviation|equivalent|version)[^:;,.()]*?\bd(?:e |'|’)\s*([a-z][a-z-]+)/g;
+  const simple = N.filter(x => !x.c); simple.forEach(x => par.set(x, x));
+  simple.forEach(x => {
+    if (byFam.has(x.fam)) join(x, byFam.get(x.fam)); else byFam.set(x.fam, x);
+    let c = x.ms; if (c.includes(':')) c = c.slice(c.lastIndexOf(':') + 1); c = c.split(/[,;(]/)[0].replace(/[«»"]/g, '').trim();
+    const key = c + '|' + x.k.slice(0, 3); if (c.length >= 4) { if (byCore.has(key)) join(x, byCore.get(key)); else byCore.set(key, x); }
+    for (const m of x.ms.matchAll(REF)) { const y = byStrip.get(m[1]); if (y && !y.c) join(x, y); }
+  });
+  simple.forEach(x => { x.rt = find(x); if (!roots.has(x.rt)) roots.set(x.rt, []); roots.get(x.rt).push(x); });
+  N.forEach(x => { if (x.c) x.rts = new Set(x.n.split(/[-\s]+/).map(p => (byStrip.get(strip(p)) || {}).rt).filter(Boolean)); });
+}
+function kin(x) {
+  if (x.c) return N.filter(y => y !== x && y.c && y.rts.size === x.rts.size && [...y.rts].every(r => x.rts.has(r)));
+  return [...(roots.get(x.rt) || []).filter(y => y !== x), ...N.filter(y => y.c && y.rts.has(x.rt))];
+}
 // popularité ramenée à l'essentiel : 3 niveaux
 const lvl = x => x.l && x.rk <= 100 ? 3 : x.l >= 150 ? 2 : 1;
-const lvlTxt = x => ['', x.t > 20000 ? 'Rétro' : 'Rare', 'Discret', 'Populaire'][lvl(x)];
+const lvlTxt = x => ['', x.t > 20000 ? L('Rétro') : L('Rare'), L('Discret'), L('Populaire')][lvl(x)];
 const meter = lv => `<span class="meter" data-l="${lv}" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const popHTML = x => `<span class="popm">${meter(lvl(x))}${lvlTxt(x)}</span>`;
 const ORIGINS = [...originCount.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
@@ -111,17 +146,17 @@ function toast(msg, action, fn) {
   if (action) { const b = document.createElement('button'); b.className = 'tact'; b.textContent = action; b.onclick = () => { t.classList.remove('on'); fn(); }; t.appendChild(b); }
   t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), action ? 5000 : 2600);
 }
-const fmtDate = (d, opt) => d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', opt) : '';
+const fmtDate = (d, opt) => d ? new Date(d + 'T12:00:00').toLocaleDateString(LOC, opt) : '';
 function say(text) {
-  if (!('speechSynthesis' in window)) return toast('La synthèse vocale n\'est pas disponible sur ce navigateur');
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = .9;
-  const v = speechSynthesis.getVoices().find(v => /^fr/i.test(v.lang)); if (v) u.voice = v;
+  if (!('speechSynthesis' in window)) return toast(L("La synthèse vocale n'est pas disponible sur ce navigateur"));
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = LOC; u.rate = .9;
+  const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(LANG)); if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
 function askName() {
   const p = P();
   if (/^Parent [12]$/.test(p.name)) {
-    const v = (prompt('Votre prénom ? (vos proches sauront de qui vient le lien)', '') || '').trim().slice(0, 30);
+    const v = (prompt(L('Votre prénom ? (vos proches sauront de qui vient le lien)'), '') || '').trim().slice(0, 30);
     if (v) { p.name = v; save(); renderProfileBtn(); }
   }
   return p.name;
@@ -132,8 +167,8 @@ const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').
 const baseUrl = () => location.origin + location.pathname;
 async function shareLink(url, text, title) {
   if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(text + '\n' + url); toast('Lien copié dans le presse-papiers 📋'); }
-  catch (e) { prompt('Copiez ce lien :', url); }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast(L('Lien copié dans le presse-papiers 📋')); }
+  catch (e) { prompt(L('Copiez ce lien :'), url); }
 }
 
 /* ---------- Règles de gestion ---------- */
@@ -179,18 +214,18 @@ function harmony(x) {
 }
 function harmony0(x, s) {
   const f = letters(x.n); let score = 100; const notes = [];
-  if (vowelsEnd(f) && /^[aeiouyh]/.test(s)) { score -= 15; notes.push('Hiatus : la voyelle finale bute sur le nom'); }
-  else if (!vowelsEnd(f) && f.slice(-1) === s[0]) { score -= 10; notes.push('Les deux sons se collent à la jonction'); }
-  if (f.slice(-2) === s.slice(-2)) { score -= 22; notes.push('Rime avec le nom de famille'); }
-  if (s.includes(f) || f.includes(s)) { score -= 25; notes.push('Le prénom et le nom se répètent'); }
+  if (vowelsEnd(f) && /^[aeiouyh]/.test(s)) { score -= 15; notes.push(L('Hiatus : la voyelle finale bute sur le nom')); }
+  else if (!vowelsEnd(f) && f.slice(-1) === s[0]) { score -= 10; notes.push(L('Les deux sons se collent à la jonction')); }
+  if (f.slice(-2) === s.slice(-2)) { score -= 22; notes.push(L('Rime avec le nom de famille')); }
+  if (s.includes(f) || f.includes(s)) { score -= 25; notes.push(L('Le prénom et le nom se répètent')); }
   const a = syll(f), b = syll(s);
-  if (a >= 4 && b >= 3) { score -= 15; notes.push('Ensemble long à prononcer'); }
-  if (a === 1 && b === 1) { score -= 10; notes.push('Un peu sec : deux syllabes uniques'); }
-  if (a === b && a > 1) { score -= 6; notes.push('Même nombre de syllabes : rythme un peu plat'); }
+  if (a >= 4 && b >= 3) { score -= 15; notes.push(L('Ensemble long à prononcer')); }
+  if (a === 1 && b === 1) { score -= 10; notes.push(L('Un peu sec : deux syllabes uniques')); }
+  if (a === b && a > 1) { score -= 6; notes.push(L('Même nombre de syllabes : rythme un peu plat')); }
   const ini = (f[0] + s[0]).toUpperCase();
-  if (['WC', 'PQ', 'QI', 'PD', 'FN', 'CC', 'BB', 'VD', 'QQ'].includes(ini)) { score -= 12; notes.push(`Initiales ${ini[0]}.${ini[1]}. : gare aux surnoms`); }
-  if (f[0] === s[0]) notes.push('Allitération (même initiale) : effet signature');
-  if (!notes.length) notes.push('Enchaînement fluide, rythme contrasté 👌');
+  if (['WC', 'PQ', 'QI', 'PD', 'FN', 'CC', 'BB', 'VD', 'QQ'].includes(ini)) { score -= 12; notes.push(L('Initiales {0}. : gare aux surnoms', ini[0] + '.' + ini[1])); }
+  if (f[0] === s[0]) notes.push(L('Allitération (même initiale) : effet signature'));
+  if (!notes.length) notes.push(L('Enchaînement fluide, rythme contrasté 👌'));
   return { score: Math.max(5, Math.min(100, score)), notes };
 }
 
@@ -240,24 +275,24 @@ function renderProfileBtn() {
   b.hidden = !S.duo;
   b.innerHTML = `<span class="dot ${S.active === 'A' ? 'a' : 'b'}">${esc(P().name[0] || '?')}</span><span class="l">${esc(P().name)}</span>`;
 }
-$('#profileBtn').addEventListener('click', () => { S.active = S.active === 'A' ? 'B' : 'A'; save(); renderProfileBtn(); toast(`C'est au tour de ${P().name} 👋`); deck = null; if (currentView() === 'swipe') renderDeck(); renderDuo(); });
+$('#profileBtn').addEventListener('click', () => { S.active = S.active === 'A' ? 'B' : 'A'; save(); renderProfileBtn(); toast(L("C'est au tour de {0} 👋", P().name)); deck = null; hideKin(); if (currentView() === 'swipe') renderDeck(); renderDuo(); });
 
 /* ---------- Découvrir ---------- */
 const QUICK = [
-  ['Pas de « a »', () => letters(S.rules.banLetters).includes('a'), () => { S.rules.banLetters = letters(S.rules.banLetters).includes('a') ? S.rules.banLetters.replace(/[aàâä]/gi, '') : S.rules.banLetters + 'a'; }],
-  ['Pas de finale en -a', () => parseList(S.rules.banEnd).includes('a'), () => { const l = parseList(S.rules.banEnd); S.rules.banEnd = (l.includes('a') ? l.filter(x => x !== 'a') : [...l, 'a']).join(', '); }],
-  ['Court (5 lettres max)', () => S.rules.maxLen === 5, () => { S.rules.maxLen = S.rules.maxLen === 5 ? 0 : 5; if (S.rules.maxLen && S.rules.minLen > 5) S.rules.minLen = 0; }],
-  ['Long (7 lettres et +)', () => S.rules.minLen === 7, () => { S.rules.minLen = S.rules.minLen === 7 ? 0 : 7; if (S.rules.minLen && S.rules.maxLen && S.rules.maxLen < 7) S.rules.maxLen = 0; }],
+  [L('Pas de « a »'), () => letters(S.rules.banLetters).includes('a'), () => { S.rules.banLetters = letters(S.rules.banLetters).includes('a') ? S.rules.banLetters.replace(/[aàâä]/gi, '') : S.rules.banLetters + 'a'; }],
+  [L('Pas de finale en -a'), () => parseList(S.rules.banEnd).includes('a'), () => { const l = parseList(S.rules.banEnd); S.rules.banEnd = (l.includes('a') ? l.filter(x => x !== 'a') : [...l, 'a']).join(', '); }],
+  [L('Court (5 lettres max)'), () => S.rules.maxLen === 5, () => { S.rules.maxLen = S.rules.maxLen === 5 ? 0 : 5; if (S.rules.maxLen && S.rules.minLen > 5) S.rules.minLen = 0; }],
+  [L('Long (7 lettres et +)'), () => S.rules.minLen === 7, () => { S.rules.minLen = S.rules.minLen === 7 ? 0 : 7; if (S.rules.minLen && S.rules.maxLen && S.rules.maxLen < 7) S.rules.maxLen = 0; }],
 ];
 let results = [], shown = 0, randomOrder = null;
 const PAGE = 60;
 function computeResults() {
   const q = strip($('#q').value.trim());
-  let r = N.filter(x => passRules(x) && (!q || x.s.includes(q) || x.os.includes(q) || x.ms.includes(q)));
+  let r = N.filter(x => passRules(x) && (!q || x.s.includes(q) || x.os.includes(q) || x.ms.includes(q) || x.ms2.includes(q) || x.os2.includes(q)));
   const sorts = {
     recent: (a, b) => b.l - a.l || b.r - a.r,
     rare: (a, b) => (a.l < 5) - (b.l < 5) || a.l - b.l || b.t - a.t,
-    az: (a, b) => a.n.localeCompare(b.n, 'fr'),
+    az: (a, b) => a.n.localeCompare(b.n, LANG),
     random: (a, b) => randomOrder[a.i] - randomOrder[b.i],
   };
   if (S.sort === 'random' && !randomOrder) randomOrder = N.map(() => Math.random());
@@ -268,13 +303,13 @@ function computeResults() {
 }
 function cardHTML(x) {
   const g = S.group ? ggroups.get(x.gk).filter(y => y !== x && passRules(y)) : [];
-  return `<article class="ncard" data-g="${x.g}" data-n="${esc(x.n)}" tabindex="0" role="button" aria-label="${esc(x.n)}, ${G_LABEL[x.g].toLowerCase()}, ${esc(x.o)} : ${esc(clean1(x.m))}">
-    <button class="heart ${inList(x.n) ? 'on' : ''}" data-heart="${esc(x.n)}" aria-pressed="${inList(x.n)}" aria-label="${inList(x.n) ? 'Retirer ' + esc(x.n) + ' de ma liste' : 'Ajouter ' + esc(x.n) + ' à ma liste'}">${ICON.heart}</button>
+  return `<article class="ncard" data-g="${x.g}" data-n="${esc(x.n)}" tabindex="0" role="button" aria-label="${esc(x.n)}, ${G_LABEL[x.g].toLowerCase()}, ${esc(ori(x.o))} : ${esc(mean(x))}">
+    <button class="heart ${inList(x.n) ? 'on' : ''}" data-heart="${esc(x.n)}" aria-pressed="${inList(x.n)}" aria-label="${inList(x.n) ? L('Retirer {0} de ma liste', esc(x.n)) : L('Ajouter {0} à ma liste', esc(x.n))}">${ICON.heart}</button>
     <div class="nm"><span>${esc(x.n)}</span></div>
-    <div class="meta"><span class="pill g-${x.g}">${G_LABEL[x.g]}</span><span class="pill">${esc(x.po)}</span></div>
-    <div class="mean">${esc(clean1(x.m))}</div>
+    <div class="meta"><span class="pill g-${x.g}">${G_LABEL[x.g]}</span><span class="pill">${esc(ori(x.po))}</span></div>
+    <div class="mean">${esc(mean(x))}</div>
     ${g.length ? `<div class="variants">+ ${esc(g.slice(0, 3).map(y => y.n).join(', '))}${g.length > 3 ? '…' : ''}</div>` : ''}
-    <div class="foot">${popHTML(x)}<span>Donné ${fmt(x.t)} fois</span></div>
+    <div class="foot">${popHTML(x)}<span>${L('Donné {0} fois', fmt(x.t))}</span></div>
   </article>`;
 }
 function renderExplore(reset = true) {
@@ -282,8 +317,8 @@ function renderExplore(reset = true) {
   const slice = results.slice(shown, shown + PAGE); shown += slice.length;
   $('#grid').insertAdjacentHTML('beforeend', slice.map(cardHTML).join(''));
   const q = $('#q').value.trim();
-  $('#resultCount').textContent = results.length ? (q ? `${fmt(results.length)} résultat${results.length > 1 ? 's' : ''} pour « ${q} »` : `${fmt(results.length)} fiches${S.group ? ', orthographes regroupées' : ''}`) : '';
-  if (!results.length) $('#grid').innerHTML = `<div class="empty" style="grid-column:1/-1">${MASCOT('o', 'var(--lilac)')}<h3>Aucun prénom</h3><p>${q ? 'Rien ne correspond à cette recherche avec vos critères.' : 'Aucun prénom ne passe vos critères.'}</p><div class="row center"><button class="btn soft" data-rules>Assouplir mes critères</button><a class="btn" href="#lab">Inventer un prénom</a></div></div>`;
+  $('#resultCount').textContent = results.length ? (q ? PL(results.length, '{0} résultat pour « {1} »', '{0} résultats pour « {1} »', q) : PL(results.length, '{0} fiche', '{0} fiches') + (S.group ? L(', orthographes regroupées') : '')) : '';
+  if (!results.length) $('#grid').innerHTML = `<div class="empty" style="grid-column:1/-1">${MASCOT('o', 'var(--lilac)')}<h3>${L('Aucun prénom')}</h3><p>${q ? L('Rien ne correspond à cette recherche avec vos critères.') : L('Aucun prénom ne passe vos critères.')}</p><div class="row center"><button class="btn soft" data-rules>${L('Assouplir mes critères')}</button><a class="btn" href="#lab">${L('Inventer un prénom')}</a></div></div>`;
 }
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown < results.length && currentView() === 'explore') renderExplore(false); }, { rootMargin: '600px' }).observe($('#sentinel'));
 let qT; $('#q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => renderExplore(), 140); });
@@ -301,12 +336,12 @@ function removeFromList(n) {
   S.list.splice(i, 1); if (!S.removed.includes(n)) S.removed.push(n); save(); renderNav(); syncHearts();
   if (typeof B !== 'undefined' && B && (B.cur.includes(n) || B.next.includes(n))) { B = null; renderBattle(); }
   if (currentView() === 'list') renderList();
-  toast(`${n} retiré de la liste`, 'Annuler', () => { S.list.splice(i, 0, n); S.removed = S.removed.filter(x => x !== n); save(); renderNav(); syncHearts(); if (currentView() === 'list') renderList(); });
+  toast(L('{0} retiré de la liste', n), L('Annuler'), () => { S.list.splice(i, 0, n); S.removed = S.removed.filter(x => x !== n); save(); renderNav(); syncHearts(); if (currentView() === 'list') renderList(); });
 }
 function toggleList(n, force) {
   const has = inList(n);
   if (has && force !== true) { removeFromList(n); }
-  else if (!has) { S.list.push(n); S.removed = S.removed.filter(x => x !== n); toast(`${n} ajouté à la liste 💛`); }
+  else if (!has) { S.list.push(n); S.removed = S.removed.filter(x => x !== n); toast(L('{0} ajouté à la liste 💛', n)); }
   save(); renderNav();
 }
 
@@ -314,37 +349,40 @@ function toggleList(n, force) {
 function openDetail(name) {
   const x = findName(name); if (!x) return;
   const vars = groups.get(x.k).filter(y => y !== x);
+  const kn = kin(x).filter(y => y.k !== x.k).sort((a, b) => b.l - a.l || b.t - a.t).slice(0, 24);
   const h = harmony(x);
+  const fe = x.g === 'F' ? 'fêtée le {0}' : x.g === 'X' ? 'fêté·e le {0}' : 'fêté le {0}';
   $('#modalCard').innerHTML = `
-  <button class="icon-btn close" data-close aria-label="Fermer">✕</button>
+  <button class="icon-btn close" data-close aria-label="${L('Fermer')}">✕</button>
   <div class="d-head" data-g="${x.g}">
-    <div class="meta"><span class="pill">${G_LABEL[x.g]}</span>${x.c ? '<span class="pill">Composé</span>' : ''}</div>
+    <div class="meta"><span class="pill">${G_LABEL[x.g]}</span>${x.c ? `<span class="pill">${L('Composé')}</span>` : ''}</div>
     <h2 class="big" id="dName">${esc(x.n)}</h2>
     ${S.surname.trim() ? `<p class="full">${esc(fullName(x.n))}</p>` : ''}
     ${MASCOT(x.g === 'F' ? 'b' : x.g === 'M' ? 't' : 'bt', '#fff')}
   </div>
   <div class="d-body">
-    <div class="d-sec"><h3>Ce que ça veut dire</h3><p class="etym">« ${esc(clean1(x.m))} »</p></div>
-    <div class="d-sec"><h3>Origine</h3><p>${esc(x.o)}${x.f ? ` · fêté${x.g === 'F' ? 'e' : x.g === 'X' ? '·e' : ''} le <b>${esc(x.f)}</b>` : ''}</p>${x.rel.length ? `<p class="muted">Connotation : ${x.rel.map(r => REL[r]).join(' · ')}</p>` : ''}</div>
-    <div class="d-sec"><h3>Popularité</h3><p class="pop-line">${popHTML(x)}<span>Donné <b>${fmt(x.t)}</b> fois en France depuis 1900</span></p></div>
-    ${vars.length ? `<div class="d-sec"><h3>Autres orthographes</h3><div class="chips">${vars.map(v => `<button class="chip" data-open="${esc(v.n)}">${esc(v.n)}</button>`).join('')}</div></div>` : ''}
-    ${h ? `<div class="d-sec"><h3>Avec ${esc(S.surname.trim())}</h3><div class="harm"><div class="ring" style="--p:${h.score}"><b>${h.score}</b></div><ul>${h.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div></div>` : ''}
+    <div class="d-sec"><h3>${L('Ce que ça veut dire')}</h3><p class="etym">${Q(esc(mean(x)))}</p></div>
+    <div class="d-sec"><h3>${L('Origine')}</h3><p>${esc(ori(x.o))}${x.f ? ' · ' + L(fe, `<b>${esc(fete(x.f))}</b>`) : ''}</p>${x.rel.length ? `<p class="muted">${L('Connotation : {0}', x.rel.map(r => REL[r]).join(' · '))}</p>` : ''}</div>
+    <div class="d-sec"><h3>${L('Popularité')}</h3><p class="pop-line">${popHTML(x)}<span>${L('Donné {0} fois en France', `<b>${fmt(x.t)}</b>`)}</span></p></div>
+    ${vars.length ? `<div class="d-sec"><h3>${L('Autres orthographes')}</h3><div class="chips">${vars.map(v => `<button class="chip" data-open="${esc(v.n)}">${esc(v.n)}</button>`).join('')}</div></div>` : ''}
+    ${kn.length ? `<div class="d-sec"><h3>${L('Même racine')}</h3><div class="chips">${kn.map(v => `<button class="chip" data-open="${esc(v.n)}">${esc(v.n)}</button>`).join('')}</div></div>` : ''}
+    ${h ? `<div class="d-sec"><h3>${L('Avec {0}', esc(S.surname.trim()))}</h3><div class="harm"><div class="ring" style="--p:${h.score}"><b>${h.score}</b></div><ul>${h.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div></div>` : ''}
   </div>
   <div class="d-actions">
     <button class="btn primary" id="dHeart"></button>
-    <button class="btn soft" id="dSay">${ICON.say}<span>Écouter</span></button>
-    <button class="btn" id="dPhrase">Une phrase</button>
-    <button class="btn" id="dShare" aria-label="Partager">${ICON.share}</button>
+    <button class="btn soft" id="dSay">${ICON.say}<span>${L('Écouter')}</span></button>
+    <button class="btn" id="dPhrase">${L('Une phrase')}</button>
+    <button class="btn" id="dShare" aria-label="${L('Partager')}">${ICON.share}</button>
   </div>`;
   openModal();
-  const hb = $('#dHeart'), setH = () => { hb.classList.toggle('on', inList(x.n)); hb.innerHTML = `${ICON.heart}<span>${inList(x.n) ? 'Dans ma liste' : 'Ajouter à ma liste'}</span>`; };
-  if (sharedCtx && sharedCtx.names.includes(x.n)) { hb.innerHTML = `${ICON.heart}<span>Je vote pour ${esc(x.n)}</span>`; hb.onclick = () => castVote(x.n); }
+  const hb = $('#dHeart'), setH = () => { hb.classList.toggle('on', inList(x.n)); hb.innerHTML = `${ICON.heart}<span>${inList(x.n) ? L('Dans ma liste') : L('Ajouter à ma liste')}</span>`; };
+  if (sharedCtx && sharedCtx.names.includes(x.n)) { hb.innerHTML = `${ICON.heart}<span>${L('Je vote pour {0}', esc(x.n))}</span>`; hb.onclick = () => castVote(x.n); }
   else { setH(); hb.onclick = () => { toggleList(x.n); setH(); syncHearts(); }; }
   $('#dSay').onclick = () => say(fullName(x.n));
   $('#dPhrase').onclick = () => { closeModal(); location.hash = 'lab'; setTimeout(() => { $('#phName').value = x.n; genPhrase(); }, 50); };
-  $('#dShare').onclick = () => askName() && shareLink(baseUrl() + '?list=' + enc({ t: 'Coup de cœur', n: [x.n], by: P().name }), `${x.n} : « ${clean1(x.m)} » (${x.o}). Qu'en pensez-vous ?`, x.n);
+  $('#dShare').onclick = () => askName() && shareLink(baseUrl() + '?list=' + enc({ t: L('Coup de cœur'), n: [x.n], by: P().name }), L("{0} : {1} ({2}). Qu'en pensez-vous ?", x.n, Q(mean(x)), ori(x.o)), x.n);
 }
-function syncHearts() { $$('.heart[data-heart]').forEach(h => { const on = inList(h.dataset.heart); h.classList.toggle('on', on); h.setAttribute('aria-pressed', on); h.setAttribute('aria-label', (on ? 'Retirer ' : 'Ajouter ') + h.dataset.heart + (on ? ' de ma liste' : ' à ma liste')); }); }
+function syncHearts() { $$('.heart[data-heart]').forEach(h => { const on = inList(h.dataset.heart); h.classList.toggle('on', on); h.setAttribute('aria-pressed', on); h.setAttribute('aria-label', on ? L('Retirer {0} de ma liste', h.dataset.heart) : L('Ajouter {0} à ma liste', h.dataset.heart)); }); }
 let lastFocus = null;
 const BG = () => $$('header.topbar, main, footer, nav.bottomnav');
 function trap(on) { BG().forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); }); }
@@ -364,16 +402,16 @@ $('#modal').addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeRules(); } });
 
 /* ---------- Critères : questionnaire de départ et tiroir ---------- */
-const G_OPTS = [['F', 'Une fille', '', 'b', 'var(--pink)'], ['M', 'Un garçon', '', 't', 'var(--sky)'], ['X', 'Un prénom mixte', 'Qui va aux deux', 'bt', 'var(--lilac)'], ['all', 'Surprise !', 'On ne sait pas encore', 'q', 'var(--butter)']];
-const POPS = [['top', "Dans l'air du temps", 'Le top 100 actuel', 3], ['notop', 'Pas trois dans la classe', 'On évite le top 100', 2], ['rare', 'Une vraie pépite', 'Moins de 150 bébés par an', 1], ['all', 'Peu importe', 'Tout me va', 0]];
+const G_OPTS = [['F', L('Une fille'), '', 'b', 'var(--pink)'], ['M', L('Un garçon'), '', 't', 'var(--sky)'], ['X', L('Un prénom mixte'), L('Qui va aux deux'), 'bt', 'var(--lilac)'], ['all', L('Surprise !'), L('On ne sait pas encore'), 'q', 'var(--butter)']];
+const POPS = [['top', L("Dans l'air du temps"), L('Le top 100 actuel'), 3], ['notop', L('Pas trois dans la classe'), L('On évite le top 100'), 2], ['rare', L('Une vraie pépite'), L('Moins de 150 bébés par an'), 1], ['all', L('Peu importe'), L('Tout me va'), 0]];
 const STEPS = [
-  { id: 'g', bg: 'pink', q: "C'est pour…", hint: 'Fille, garçon, ou la surprise jusqu’au bout.', auto: 1 },
-  { id: 'sn', bg: 'butter', q: 'Votre nom de famille ?', hint: 'Facultatif. Pour entendre le prénom en entier et éviter les rimes malheureuses.' },
-  { id: 'cp', bg: 'mint', q: 'Un prénom composé ?', hint: 'Du genre Marie-Lou ou Jean-Baptiste.', auto: 1 },
-  { id: 'or', bg: 'sky', q: 'Quelles origines vous plaisent ?', hint: 'Tout est gardé. Touchez pour retirer.' },
-  { id: 'pp', bg: 'lilac', q: 'Populaire ou rare ?', hint: 'D’après les naissances en France.', auto: 1 },
-  { id: 'mn', bg: 'peach', q: 'Des petites manies ?', hint: 'Facultatif. Touchez ce qui compte pour vous.' },
-  { id: 'duo', bg: 'pink', q: 'Vous choisissez…', hint: 'À deux, chacun swipe de son côté et seuls les prénoms aimés par les deux sont gardés.', auto: 1, wiz: 1 },
+  { id: 'g', bg: 'pink', q: L("C'est pour…"), hint: L('Fille, garçon, ou la surprise jusqu’au bout.'), auto: 1 },
+  { id: 'sn', bg: 'butter', q: L('Votre nom de famille ?'), hint: L('Facultatif. Pour entendre le prénom en entier et éviter les rimes malheureuses.') },
+  { id: 'cp', bg: 'mint', q: L('Un prénom composé ?'), hint: L('Du genre Marie-Lou ou Jean-Baptiste.'), auto: 1 },
+  { id: 'or', bg: 'sky', q: L('Quelles origines vous plaisent ?'), hint: L('Tout est gardé. Touchez pour retirer.') },
+  { id: 'pp', bg: 'lilac', q: L('Populaire ou rare ?'), hint: L('Selon le nombre de bébés qui le reçoivent aujourd’hui.'), auto: 1 },
+  { id: 'mn', bg: 'peach', q: L('Des petites manies ?'), hint: L('Facultatif. Touchez ce qui compte pour vous.') },
+  { id: 'duo', bg: 'pink', q: L('Vous choisissez…'), hint: L('À deux, chacun swipe de son côté et seuls les prénoms aimés par les deux sont gardés.'), auto: 1, wiz: 1 },
 ];
 const chipB = (cls, on, attr, label) => `<button class="chip ${cls} ${on ? 'on' : ''}" aria-pressed="${!!on}" ${attr}>${label}</button>`;
 const optB = (attr, on, title, sub, art = '') => `<button class="opt ${on ? 'on' : ''}" aria-pressed="${!!on}" ${attr}>${art}<b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
@@ -385,19 +423,19 @@ function famEx(k) {
 function stepBody(id) {
   const r = S.rules;
   if (id === 'g') return `<div class="opts g4">${G_OPTS.map(([v, t, sub, m, c]) => optB(`data-k="g" data-v="${v}"`, r.g === v, t, sub, MASCOT(m, c))).join('')}</div>`;
-  if (id === 'sn') return `<input class="big-in" data-in="surname" value="${esc(S.surname)}" placeholder="ex : Martin" autocomplete="family-name" aria-label="Nom de famille">
-    <div class="chips">${chipB('neg', r.sameInitial, 'data-t="sameInitial"', 'Pas la même initiale')}${chipB('neg', r.rhyme, 'data-t="rhyme"', 'Pas de rime avec le nom')}</div>`;
-  if (id === 'cp') return `<div class="opts">${optB('data-k="noCompound" data-v="1"', r.noCompound, 'Non, un seul prénom', 'Lou, Jules, Inès…')}${optB('data-k="noCompound" data-v=""', !r.noCompound, 'Pourquoi pas', 'Marie-Lou, Jean-Baptiste…')}</div>`;
+  if (id === 'sn') return `<input class="big-in" data-in="surname" value="${esc(S.surname)}" placeholder="${L('ex : Martin')}" autocomplete="family-name" aria-label="${L('Nom de famille')}">
+    <div class="chips">${chipB('neg', r.sameInitial, 'data-t="sameInitial"', L('Pas la même initiale'))}${chipB('neg', r.rhyme, 'data-t="rhyme"', L('Pas de rime avec le nom'))}</div>`;
+  if (id === 'cp') return `<div class="opts">${optB('data-k="noCompound" data-v="1"', r.noCompound, L('Non, un seul prénom'), 'Lou, Jules, Inès…')}${optB('data-k="noCompound" data-v=""', !r.noCompound, L('Pourquoi pas'), 'Marie-Lou, Jean-Baptiste…')}</div>`;
   if (id === 'or') return `<div class="opts g3 fam">${FAMS.map(([k, t]) => optB(`data-fam="${k}"`, !r.exFam.includes(k), t, famEx(k))).join('')}</div>
-    <h3 class="sub-q">Éviter une connotation religieuse ?</h3><p class="muted" style="color:inherit;opacity:.8;margin:0">Indicatif, d'après l'étymologie et le calendrier des saints.</p>
+    <h3 class="sub-q">${L('Éviter une connotation religieuse ?')}</h3><p class="muted" style="color:inherit;opacity:.8;margin:0">${L("Indicatif, d'après l'étymologie et le calendrier des saints.")}</p>
     <div class="chips">${Object.entries(REL).map(([k, l]) => chipB('neg', r.exRel.includes(k), `data-rel="${k}"`, l)).join('')}</div>`;
   if (id === 'pp') return `<div class="opts">${POPS.map(([v, t, sub, lv]) => optB(`data-k="pop" data-v="${v}"`, r.pop === v, t, sub, lv ? meter(lv) : '')).join('')}</div>`;
   if (id === 'mn') return `<div class="chips big">${QUICK.map((q, i) => chipB('neg', q[1](), `data-q="${i}"`, q[0])).join('')}</div>
-    <div class="form-row"><label>Lettres interdites<input data-in="banLetters" value="${esc(r.banLetters)}" placeholder="ex : y, k" maxlength="20"></label><label>Doit commencer par<input data-in="mustStart" value="${esc(r.mustStart)}" placeholder="ex : l, m" maxlength="20"></label></div>`;
+    <div class="form-row"><label>${L('Lettres interdites')}<input data-in="banLetters" value="${esc(r.banLetters)}" placeholder="${L('ex : y, k')}" maxlength="20"></label><label>${L('Doit commencer par')}<input data-in="mustStart" value="${esc(r.mustStart)}" placeholder="${L('ex : l, m')}" maxlength="20"></label></div>`;
   if (id === 'duo') {
     const nm = k => /^Parent [12]$/.test(S.profiles[k].name) ? '' : esc(S.profiles[k].name);
-    return `<div class="opts">${optB('data-duo="0"', !S.duo, 'Seul·e', 'Je fais ma sélection', MASCOT('', 'var(--butter)'))}${optB('data-duo="1"', S.duo, 'À deux', 'On swipe chacun, on garde les matchs', MASCOT('w', 'var(--mint)'))}</div>
-    ${S.duo ? `<div class="form-row"><label>Votre prénom<input data-in="nameA" value="${nm('A')}" placeholder="Parent 1" maxlength="30"></label><label>L'autre parent<input data-in="nameB" value="${nm('B')}" placeholder="Parent 2" maxlength="30"></label></div>` : ''}`;
+    return `<div class="opts">${optB('data-duo="0"', !S.duo, L('Seul·e'), L('Je fais ma sélection'), MASCOT('', 'var(--butter)'))}${optB('data-duo="1"', S.duo, L('À deux'), L('On swipe chacun, on garde les matchs'), MASCOT('w', 'var(--mint)'))}</div>
+    ${S.duo ? `<div class="form-row"><label>${L('Votre prénom')}<input data-in="nameA" value="${nm('A')}" placeholder="Parent 1" maxlength="30"></label><label>${L("L'autre parent")}<input data-in="nameB" value="${nm('B')}" placeholder="Parent 2" maxlength="30"></label></div>` : ''}`;
   }
   return '';
 }
@@ -407,7 +445,7 @@ function onCtl(e) {
   const b = e.target.closest('button[data-k],button[data-fam],button[data-rel],button[data-t],button[data-q],button[data-duo]'); if (!b) return;
   const r = S.rules, d = b.dataset;
   if (d.k) r[d.k] = d.k === 'noCompound' ? !!d.v : d.v;
-  else if (d.fam) { r.exFam = toggleIn(r.exFam, d.fam); if (r.exFam.length === FAMS.length) { r.exFam = r.exFam.filter(k => k !== d.fam); return toast('Gardez au moins une origine'); } }
+  else if (d.fam) { r.exFam = toggleIn(r.exFam, d.fam); if (r.exFam.length === FAMS.length) { r.exFam = r.exFam.filter(k => k !== d.fam); return toast(L('Gardez au moins une origine')); } }
   else if (d.rel) r.exRel = toggleIn(r.exRel, d.rel);
   else if (d.t) r[d.t] = !r[d.t];
   else if (d.q) QUICK[d.q][2]();
@@ -432,18 +470,18 @@ let wizI = 0, autoT;
 function nextLabel() {
   const st = STEPS[wizI]; if (!st) return;
   const empty = (st.id === 'sn' && !S.surname.trim()) || (st.id === 'mn' && !QUICK.some(q => q[1]()) && !S.rules.banLetters.trim() && !S.rules.mustStart.trim());
-  $('#wizNext').textContent = wizI === STEPS.length - 1 ? 'Voir mes prénoms' : empty ? 'Passer' : 'Suivant';
+  $('#wizNext').textContent = wizI === STEPS.length - 1 ? L('Voir mes prénoms') : empty ? L('Passer') : L('Suivant');
 }
 function doneHTML() {
   const pool = N.filter(x => passRules(x)), seen = new Set();
-  if (!pool.length) return `<div class="wiz-done" id="wizDone" tabindex="-1">${MASCOT('o', 'var(--lilac)')}<h1>Oups, aucun prénom…</h1><p class="wiz-hint">Vos critères sont un peu trop stricts. On en retire un ?</p><button class="btn primary lg" data-wiz="0">Revoir mes réponses</button></div>`;
+  if (!pool.length) return `<div class="wiz-done" id="wizDone" tabindex="-1">${MASCOT('o', 'var(--lilac)')}<h1>${L('Oups, aucun prénom…')}</h1><p class="wiz-hint">${L('Vos critères sont un peu trop stricts. On en retire un ?')}</p><button class="btn primary lg" data-wiz="0">${L('Revoir mes réponses')}</button></div>`;
   const pick = shuffle(pool.filter(x => x.l >= 20 || pool.length < 40)).filter(x => !seen.has(x.gk) && seen.add(x.gk)).slice(0, 7);
   return `<div class="wiz-done" id="wizDone" tabindex="-1">${MASCOT('ws', 'var(--pink)')}
-    <h1>${fmt(pool.length)} prénom${pool.length > 1 ? 's' : ''}<br>rien que pour vous</h1>
+    <h1>${PL(pool.length, '{0} prénom<br>rien que pour vous', '{0} prénoms<br>rien que pour vous')}</h1>
     <div class="bubbles">${pick.map(x => `<span class="bub" data-g="${x.g}">${esc(x.n)}</span>`).join('')}</div>
-    <p class="wiz-hint">Je vous les présente un par un : à droite si vous aimez, à gauche sinon.${S.duo ? ` Ensuite, passez le téléphone à ${esc(S.profiles.B.name)}.` : ''}</p>
-    <div class="row center"><button class="btn primary lg" data-go="swipe">C'est parti !</button><button class="btn" data-go="explore">Voir toute la liste</button></div>
-    <p class="muted">Vous pourrez changer vos critères à tout moment.</p></div>`;
+    <p class="wiz-hint">${L('Je vous les présente un par un : à droite si vous aimez, à gauche sinon.')}${S.duo ? ' ' + L('Ensuite, passez le téléphone à {0}.', esc(S.profiles.B.name)) : ''}</p>
+    <div class="row center"><button class="btn primary lg" data-go="swipe">${L("C'est parti !")}</button><button class="btn" data-go="explore">${L('Voir toute la liste')}</button></div>
+    <p class="muted">${L('Vous pourrez changer vos critères à tout moment.')}</p></div>`;
 }
 function renderWiz() {
   clearTimeout(autoT);
@@ -453,8 +491,8 @@ function renderWiz() {
   $('#wizBack').style.visibility = wizI ? 'visible' : 'hidden';
   $('#wizSkip').style.visibility = done ? 'hidden' : 'visible';
   $('#wizFoot').hidden = done;
-  $('#wizBody').innerHTML = done ? doneHTML() : `${wizI === 0 ? `<div class="hello">${MASCOT('', 'var(--butter)')}<p>Coucou ! ${STEPS.length} petites questions et je vous trouve des prénoms sur mesure.</p></div>` : ''}
-    <p class="wiz-n">Question ${wizI + 1} sur ${STEPS.length}</p>
+  $('#wizBody').innerHTML = done ? doneHTML() : `${wizI === 0 ? `<div class="hello">${MASCOT('', 'var(--butter)')}<p>${L('Coucou ! {0} petites questions et je vous trouve des prénoms sur mesure.', STEPS.length)}</p></div>` : ''}
+    <p class="wiz-n">${L('Question {0} sur {1}', wizI + 1, STEPS.length)}</p>
     <h1 id="wizQ" tabindex="-1">${st.q}</h1><p class="wiz-hint">${st.hint}</p>
     <div class="wiz-ctl" data-step="${st.id}">${stepBody(st.id)}</div>`;
   nextLabel(); refreshCount(true);
@@ -475,19 +513,19 @@ $('#wizSkip').addEventListener('click', () => { wizI = STEPS.length; renderWiz()
 /* Barre de résumé des critères */
 let ruleN = N.length, cntT;
 function critItems() {
-  const r = S.rules, it = [{ F: 'Fille', M: 'Garçon', X: 'Mixte', all: 'Fille ou garçon' }[r.g]];
-  if (r.noCompound) it.push('Sans composé');
-  if (r.exFam.length) it.push(`${FAMS.length - r.exFam.length} origine${FAMS.length - r.exFam.length > 1 ? 's' : ''} sur ${FAMS.length}`);
-  if (r.exRel.length) it.push(r.exRel.length === Object.keys(REL).length ? 'Sans connotation religieuse' : `${r.exRel.length} connotation${r.exRel.length > 1 ? 's' : ''} évitée${r.exRel.length > 1 ? 's' : ''}`);
-  if (r.pop !== 'all') it.push({ top: 'Top 100', notop: 'Hors top 100', rare: 'Rares' }[r.pop]);
+  const r = S.rules, it = [{ F: L('Fille'), M: L('Garçon'), X: L('Mixte'), all: L('Fille ou garçon') }[r.g]];
+  if (r.noCompound) it.push(L('Sans composé'));
+  if (r.exFam.length) it.push(PL(FAMS.length - r.exFam.length, '{0} origine sur {1}', '{0} origines sur {1}', FAMS.length));
+  if (r.exRel.length) it.push(r.exRel.length === Object.keys(REL).length ? L('Sans connotation religieuse') : PL(r.exRel.length, '{0} connotation évitée', '{0} connotations évitées'));
+  if (r.pop !== 'all') it.push({ top: L('Top 100'), notop: L('Hors top 100'), rare: L('Rares') }[r.pop]);
   QUICK.forEach(q => { if (q[1]()) it.push(q[0]); });
-  const other = [...new Set(letters(r.banLetters).replace(/a/g, ''))]; if (other.length) it.push('Sans ' + other.join(', '));
-  if (r.mustStart.trim()) it.push('Commence par ' + parseList(r.mustStart).join(', '));
+  const other = [...new Set(letters(r.banLetters).replace(/a/g, ''))]; if (other.length) it.push(L('Sans {0}', other.join(', ')));
+  if (r.mustStart.trim()) it.push(L('Commence par {0}', parseList(r.mustStart).join(', ')));
   if (S.surname.trim()) it.push('… ' + S.surname.trim());
   return it;
 }
 function renderCrit() {
-  const html = `<div class="crit-in"><b class="crit-n">${fmt(ruleN)}</b><span class="crit-l">prénom${ruleN > 1 ? 's' : ''}</span><span class="crit-tags">${critItems().map(t => `<span>${esc(t)}</span>`).join('')}</span><button class="btn soft sm" data-rules>Modifier</button></div>`;
+  const html = `<div class="crit-in"><b class="crit-n">${fmt(ruleN)}</b><span class="crit-l">${many(ruleN) ? L('prénoms') : L('prénom')}</span><span class="crit-tags">${critItems().map(t => `<span>${esc(t)}</span>`).join('')}</span><button class="btn soft sm" data-rules>${L('Modifier')}</button></div>`;
   $$('[data-crit]').forEach(el => { el.innerHTML = html; });
 }
 function refreshCount(now) {
@@ -496,7 +534,7 @@ function refreshCount(now) {
     ruleN = N.reduce((c, x) => c + passRules(x), 0); const t = fmt(ruleN);
     $$('[data-count]').forEach(el => { el.textContent = t; });
     $('.wiz-count').classList.toggle('zero', !ruleN);
-    $('#applyRules').textContent = ruleN ? `Voir les ${t} prénoms` : 'Aucun prénom…';
+    $('#applyRules').textContent = ruleN ? PL(ruleN, 'Voir le prénom', 'Voir les {0} prénoms') : L('Aucun prénom…');
     const c = activeRuleCount(), b = $('#rulesBadge'); b.hidden = !c; b.textContent = c;
     renderCrit();
   };
@@ -507,7 +545,7 @@ function refreshCount(now) {
 let rulesFocus = null;
 function renderRules() {
   $('#rulesBody').innerHTML = STEPS.filter(x => !x.wiz).map(x => `<section class="rule"><h3>${x.q}</h3><p class="muted">${x.hint}</p><div data-step="${x.id}">${stepBody(x.id)}</div></section>`).join('')
-    + '<p style="text-align:center;margin-top:20px"><button class="link" id="redoWiz">Refaire le questionnaire depuis le début</button></p>';
+    + `<p style="text-align:center;margin-top:20px"><button class="link" id="redoWiz">${L('Refaire le questionnaire depuis le début')}</button></p>`;
 }
 function openRules() { if (currentView() === 'start') return; rulesFocus = document.activeElement; renderRules(); refreshCount(true); $('#rulesDrawer').classList.add('on'); trap(true); setTimeout(() => { const c = $('#rulesDrawer [data-close]'); if (c) c.focus(); }, 60); }
 function closeRules() { if (!$('#rulesDrawer').classList.contains('on')) return; $('#rulesDrawer').classList.remove('on'); trap(false); (rulesFocus && rulesFocus.isConnected ? rulesFocus : $('#rulesBtn')).focus(); }
@@ -517,10 +555,10 @@ $('#rulesDrawer').addEventListener('click', e => {
   onCtl(e);
 });
 $('#rulesBody').addEventListener('input', onIn);
-$('#resetRules').addEventListener('click', () => { S.rules = fixRules({}); rulesChanged(); renderRules(); toast('Critères effacés'); });
+$('#resetRules').addEventListener('click', () => { S.rules = fixRules({}); rulesChanged(); renderRules(); toast(L('Critères effacés')); });
 let rcT, exploreDirty = true;
 function rulesChanged(now = true) {
-  save(); deck = null; exploreDirty = true; refreshCount(now);
+  save(); deck = null; exploreDirty = true; refreshCount(now); hideKin();
   clearTimeout(rcT); rcT = setTimeout(() => { const v = currentView(); if (v === 'explore') renderExplore(); if (v === 'swipe') renderDeck(); }, now ? 0 : 250);
 }
 
@@ -538,23 +576,23 @@ function buildDeck() {
 }
 function scardHTML(x, cls) {
   const v = S.group ? ggroups.get(x.gk).filter(y => y !== x) : [];
-  return `<div class="scard ${cls}" data-g="${x.g}" data-n="${esc(x.n)}" ${cls ? 'aria-hidden="true"' : `tabindex="0" aria-roledescription="carte" aria-label="${esc(x.n)}, ${esc(clean1(x.m))}. Flèche droite : oui, gauche : non."`}>
-    <div class="stamp yes">Oui !</div><div class="stamp no">Non</div><div class="stamp sup">Coup de cœur</div>
-    <div class="sc-top"><span class="pill g-${x.g}">${G_LABEL[x.g]}</span><span class="pill">${esc(x.o)}</span></div>
+  return `<div class="scard ${cls}" data-g="${x.g}" data-n="${esc(x.n)}" ${cls ? 'aria-hidden="true"' : `tabindex="0" aria-roledescription="${L('carte')}" aria-label="${esc(x.n)}, ${esc(mean(x))}. ${L('Flèche droite : oui, gauche : non.')}"`}>
+    <div class="stamp yes">${L('Oui !')}</div><div class="stamp no">${L('Non')}</div><div class="stamp sup">${L('Coup de cœur')}</div>
+    <div class="sc-top"><span class="pill g-${x.g}">${G_LABEL[x.g]}</span><span class="pill">${esc(ori(x.o))}</span></div>
     <div class="sc-mid"><div class="big"><span>${esc(x.n)}</span></div>
-    <p class="mean">« ${esc(clean1(x.m))} »</p>
-    ${v.length ? `<p class="variants">Aussi : ${esc(v.slice(0, 4).map(y => y.n).join(', '))}</p>` : ''}</div>
-    <div class="sc-foot">${popHTML(x)}<span>Donné ${fmt(x.t)} fois</span></div>
+    <p class="mean">${Q(esc(mean(x)))}</p>
+    ${v.length ? `<p class="variants">${L('Aussi : {0}', esc(v.slice(0, 4).map(y => y.n).join(', ')))}</p>` : ''}</div>
+    <div class="sc-foot">${popHTML(x)}<span>${L('Donné {0} fois', fmt(x.t))}</span></div>
   </div>`;
 }
 function renderDeck() {
   if (!deck) deck = buildDeck();
   const el = $('#deck');
   const top = deck.slice(0, 3).map(findName).filter(Boolean);
-  if (!top.length) { el.innerHTML = `<div class="empty">${MASCOT('w', 'var(--mint)')}<h3>Vous avez tout vu !</h3><p>Plus aucun prénom avec ces critères. Assouplissez-les ou départagez votre liste.</p><div class="row center"><a class="btn primary" href="#list">Voir ma liste</a><button class="btn" data-rules>Mes critères</button></div></div>`; $('#swipeSub').textContent = ''; renderDuo(); return; }
+  if (!top.length) { el.innerHTML = `<div class="empty">${MASCOT('w', 'var(--mint)')}<h3>${L('Vous avez tout vu !')}</h3><p>${L('Plus aucun prénom avec ces critères. Assouplissez-les ou départagez votre liste.')}</p><div class="row center"><a class="btn primary" href="#list">${L('Voir ma liste')}</a><button class="btn" data-rules>${L('Mes critères')}</button></div></div>`; $('#swipeSub').textContent = ''; renderDuo(); return; }
   el.innerHTML = top.map((x, i) => scardHTML(x, ['', 'behind', 'behind2'][i])).reverse().join('');
   bindDrag(el.querySelector('.scard:not(.behind):not(.behind2)'));
-  $('#swipeSub').innerHTML = (S.duo ? `Au tour de <b>${esc(P().name)}</b> · ` : '') + `${fmt(deck.length)} prénom${deck.length > 1 ? 's' : ''} à découvrir`;
+  $('#swipeSub').innerHTML = (S.duo ? L('Au tour de {0}', `<b>${esc(P().name)}</b>`) + ' · ' : '') + PL(deck.length, '{0} prénom à découvrir', '{0} prénoms à découvrir');
   renderDuo();
 }
 function bindDrag(card) {
@@ -590,7 +628,8 @@ function decide(action) {
   }
   const p = P(); const rec = { n, action, prof: S.active, added: false };
   if (action === 'nope') p.nopes.push(n);
-  else {
+  if (action === 'nope') offerKin(n); else hideKin();
+  if (action !== 'nope') {
     (action === 'super' ? p.supers : p.likes).push(n);
     const o = other(); const matched = S.duo && (o.likes.includes(n) || o.supers.includes(n));
     if ((!S.duo || matched) && !inList(n)) { S.list.push(n); S.removed = S.removed.filter(x => x !== n); rec.added = true; }
@@ -598,20 +637,66 @@ function decide(action) {
   }
   swHist.push(rec); if (swHist.length > 50) swHist.shift();
   deck.shift(); save(); renderNav();
-  $('#swipeLive').textContent = `${n} : ${{ like: 'oui', nope: 'non', super: 'coup de cœur' }[action]}. ${deck.length} restants.`;
+  $('#swipeLive').textContent = L('{0} : {1}.', n, { like: L('oui'), nope: L('non'), super: L('coup de cœur') }[action]) + ' ' + PL(deck.length, '{0} restant.', '{0} restants.');
   setTimeout(renderDeck, 260);
 }
 function undo() {
-  const h = swHist.pop(); if (!h) return toast('Rien à annuler');
+  const h = swHist.pop(); if (!h) return toast(L('Rien à annuler'));
+  hideKin();
+  if (h.batch) { // une famille écartée d'un coup
+    const p = S.profiles[h.prof]; p.nopes = p.nopes.filter(x => !h.batch.includes(x));
+    const top = deck && deck[0]; deck = buildDeck(); if (top) deck = [top, ...deck.filter(n => n !== top)];
+    save(); renderDeck(); return toast(PL(h.batch.length, '{0} prénom revient dans la pile', '{0} prénoms reviennent dans la pile'));
+  }
   const p = S.profiles[h.prof];['likes', 'nopes', 'supers'].forEach(k => p[k] = p[k].filter(x => x !== h.n));
   if (h.added) S.list = S.list.filter(x => x !== h.n);
-  if (S.active !== h.prof) { S.active = h.prof; deck = null; toast(`Retour au tour de ${P().name}`); }
+  if (S.active !== h.prof) { S.active = h.prof; deck = null; toast(L('Retour au tour de {0}', P().name)); }
   if (!deck) deck = buildDeck();
   deck = [h.n, ...deck.filter(x => x !== h.n)]; save(); renderNav(); renderProfileBtn(); renderDeck(); renderDuo();
 }
+/* Après un « non » : proposer d'écarter d'un coup les prénoms de la même racine */
+let kinCtx = null;
+function offerKin(n) {
+  const x = findName(n); if (!x) return hideKin();
+  const p = P(), judged = new Set([...p.likes, ...p.nopes, ...p.supers, ...S.list]);
+  const jg = new Set(S.group ? [...judged].map(m => (findName(m) || {}).gk).filter(Boolean) : []);
+  const groupsK = new Map();
+  kin(x).filter(y => passRules(y) && !judged.has(y.n) && !jg.has(y.gk)).sort((a, b) => b.l - a.l || b.t - a.t)
+    .forEach(y => { const k = S.group ? y.gk : y.n; if (!groupsK.has(k)) groupsK.set(k, []); groupsK.get(k).push(y.n); });
+  if (!groupsK.size) return hideKin();
+  const same = k => { const y = findName(groupsK.get(k)[0]); return x.g === 'X' || y.g === x.g || y.g === 'X'; };
+  kinCtx = { n: x.n, groups: groupsK, sel: new Set([...groupsK.keys()].filter(same)) };
+  renderKin();
+}
+function hideKin() { kinCtx = null; const b = $('#kinBox'); if (b) { b.hidden = true; b.innerHTML = ''; } }
+function renderKin(focusKey) {
+  const k = kinCtx, b = $('#kinBox'); if (!k) return hideKin();
+  const c = [...k.sel].reduce((t, g) => t + k.groups.get(g).length, 0);
+  b.innerHTML = `<p class="kin-t"><b>${L('Pas {0} ?', esc(k.n))}</b> ${L('Écartez aussi les prénoms de la même racine :')}</p>
+    <div class="chips">${[...k.groups].map(([g, ns]) => chipB('neg', k.sel.has(g), `data-kin="${esc(g)}"`, esc(ns[0]) + (ns.length > 1 ? ` <small>${esc(ns.slice(1, 4).join(', '))}${ns.length > 4 ? '…' : ''}</small>` : ''))).join('')}</div>
+    <div class="row"><button class="btn primary sm" id="kinGo" ${c ? '' : 'disabled'}>${c ? PL(c, 'Écarter ce prénom', 'Écarter ces {0} prénoms') : L('Rien à écarter')}</button><button class="link" id="kinNo">${L('Non merci')}</button></div>`;
+  b.hidden = false;
+  if (focusKey) { const f = b.querySelector(`[data-kin="${CSS.escape(focusKey)}"]`); if (f) f.focus({ preventScroll: true }); }
+}
+function dismissKin() {
+  const k = kinCtx; if (!k || !k.sel.size) return;
+  const names = [...k.sel].flatMap(g => k.groups.get(g)), p = P();
+  names.forEach(n => { if (!p.nopes.includes(n)) p.nopes.push(n); });
+  swHist.push({ batch: names, prof: S.active }); if (swHist.length > 50) swHist.shift();
+  const gks = new Set(names.map(n => findName(n).gk));
+  if (deck) deck = deck.filter(n => !names.includes(n) && !(S.group && gks.has((findName(n) || {}).gk)));
+  save(); hideKin(); renderDeck();
+  toast(PL(names.length, '{0} prénom écarté', '{0} prénoms écartés'), L('Annuler'), undo);
+}
+$('#kinBox').addEventListener('click', e => {
+  const c = e.target.closest('[data-kin]');
+  if (c && kinCtx) { const s = kinCtx.sel, g = c.dataset.kin; if (s.has(g)) s.delete(g); else s.add(g); return renderKin(g); }
+  if (e.target.closest('#kinNo')) return hideKin();
+  if (e.target.closest('#kinGo')) dismissKin();
+});
 function matchPop(n) {
   const x = findName(n); const d = document.createElement('div'); d.className = 'match-pop';
-  d.innerHTML = `<div class="in" role="dialog" aria-label="C'est un match">${MASCOT('ws', '#fff')}<h2>C'est un match !</h2><p>${esc(S.profiles.A.name)} et ${esc(S.profiles.B.name)} aiment tous les deux</p><div class="nm">${esc(n)}</div><p>« ${esc(x ? clean1(x.m) : '')} »</p><button class="btn">Continuer</button></div>`;
+  d.innerHTML = `<div class="in" role="dialog" aria-label="${L("C'est un match")}">${MASCOT('ws', '#fff')}<h2>${L("C'est un match !")}</h2><p>${L('{0} et {1} aiment tous les deux', esc(S.profiles.A.name), esc(S.profiles.B.name))}</p><div class="nm">${esc(n)}</div>${x ? `<p>${Q(esc(mean(x)))}</p>` : ''}<button class="btn">${L('Continuer')}</button></div>`;
   document.body.appendChild(d); confetti(); d.querySelector('button').focus();
   d.addEventListener('click', () => d.remove());
 }
@@ -630,19 +715,19 @@ function matches() { const A = S.profiles.A, B = S.profiles.B; const b = new Set
 function renderDuo() {
   const A = S.profiles.A, B = S.profiles.B;
   $('#duoBox').innerHTML = `
-    <div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Choisir à deux</h3><p class="muted" style="margin:4px 0 0">Chacun swipe de son côté, sur le même téléphone ou par lien. Seuls les matchs entrent dans la liste.</p></div>
-    <label class="switch"><input type="checkbox" id="duoToggle" ${S.duo ? 'checked' : ''}><span></span>${S.duo ? 'Activé' : 'Désactivé'}</label></div>
+    <div class="row" style="justify-content:space-between"><div><h3 style="margin:0">${L('Choisir à deux')}</h3><p class="muted" style="margin:4px 0 0">${L('Chacun swipe de son côté, sur le même téléphone ou par lien. Seuls les matchs entrent dans la liste.')}</p></div>
+    <label class="switch"><input type="checkbox" id="duoToggle" ${S.duo ? 'checked' : ''}><span></span>${S.duo ? L('Activé') : L('Désactivé')}</label></div>
     ${S.duo ? `<div class="duo-grid">
-      ${['A', 'B'].map(k => { const p = S.profiles[k]; return `<div class="who ${S.active === k ? 'on' : ''}" data-who="${k}"><input value="${esc(p.name)}" data-pname="${k}" aria-label="Nom du parent"><small>${p.likes.length + p.supers.length} j'aime · ${p.nopes.length} non ${S.active === k ? '· <b>à vous de jouer</b>' : '· toucher pour passer la main'}</small></div>`; }).join('')}
+      ${['A', 'B'].map(k => { const p = S.profiles[k]; return `<div class="who ${S.active === k ? 'on' : ''}" data-who="${k}"><input value="${esc(p.name)}" data-pname="${k}" aria-label="${L('Nom du parent')}"><small>${L("{0} j'aime · {1} non", p.likes.length + p.supers.length, p.nopes.length)} · ${S.active === k ? `<b>${L('à vous de jouer')}</b>` : L('toucher pour passer la main')}</small></div>`; }).join('')}
     </div>
-    <div class="row"><span class="pill tag">${matches().length} match${matches().length > 1 ? 's' : ''}</span>
-      <button class="btn soft sm" id="sendLikes">Envoyer mes j'aime à ${esc(other().name)}</button>
-      <button class="btn ghost sm" id="resetSwipes">Recommencer mes swipes</button></div>` : `<div class="row" style="margin-top:12px"><button class="btn ghost sm" id="resetSwipes">Revoir les prénoms écartés</button></div>`}`;
+    <div class="row"><span class="pill tag">${PL(matches().length, '{0} match', '{0} matchs')}</span>
+      <button class="btn soft sm" id="sendLikes">${L("Envoyer mes j'aime à {0}", esc(other().name))}</button>
+      <button class="btn ghost sm" id="resetSwipes">${L('Recommencer mes swipes')}</button></div>` : `<div class="row" style="margin-top:12px"><button class="btn ghost sm" id="resetSwipes">${L('Revoir les prénoms écartés')}</button></div>`}`;
   const t = $('#duoToggle'); t.onchange = () => { S.duo = t.checked; save(); deck = null; renderProfileBtn(); renderDeck(); };
-  $$('[data-who]').forEach(w => w.addEventListener('click', e => { if (e.target.tagName === 'INPUT') return; S.active = w.dataset.who; save(); deck = null; renderProfileBtn(); renderDeck(); }));
-  $$('[data-pname]').forEach(i => i.addEventListener('change', () => { S.profiles[i.dataset.pname].name = i.value.trim() || 'Parent'; save(); renderProfileBtn(); renderDuo(); }));
-  const s = $('#sendLikes'); if (s) s.onclick = () => { askName(); const p = P(); shareLink(baseUrl() + '?duo=' + enc({ from: p.name, to: /^Parent [12]$/.test(other().name) ? '' : other().name, l: p.likes.slice(-400), s: p.supers.slice(-100), r: S.rules, sn: S.surname }), `${p.name} a swipé ses prénoms préférés. Ouvre ce lien pour découvrir vos matchs 💞`, 'Nos matchs de prénoms'); };
-  const r = $('#resetSwipes'); if (r) r.onclick = () => { const p = P(); if (!confirm('Effacer les « non » de ' + p.name + ' ?')) return; p.nopes = []; save(); deck = null; renderDeck(); };
+  $$('[data-who]').forEach(w => w.addEventListener('click', e => { if (e.target.tagName === 'INPUT') return; S.active = w.dataset.who; save(); deck = null; hideKin(); renderProfileBtn(); renderDeck(); }));
+  $$('[data-pname]').forEach(i => i.addEventListener('change', () => { S.profiles[i.dataset.pname].name = i.value.trim() || 'Parent ' + (i.dataset.pname === 'A' ? 1 : 2); save(); renderProfileBtn(); renderDuo(); }));
+  const s = $('#sendLikes'); if (s) s.onclick = () => { askName(); const p = P(); shareLink(baseUrl() + '?duo=' + enc({ from: p.name, to: /^Parent [12]$/.test(other().name) ? '' : other().name, l: p.likes.slice(-400), s: p.supers.slice(-100), r: S.rules, sn: S.surname }), L('{0} a swipé ses prénoms préférés. Ouvre ce lien pour découvrir vos matchs 💞', p.name), L('Nos matchs de prénoms')); };
+  const r = $('#resetSwipes'); if (r) r.onclick = () => { const p = P(); if (!confirm(L('Effacer les « non » de {0} ?', p.name))) return; p.nopes = []; swHist = swHist.filter(h => !h.batch); save(); deck = null; hideKin(); renderDeck(); };
 }
 
 /* ---------- Liste & battle ---------- */
@@ -650,17 +735,17 @@ const elo = n => S.elo[n] || 1000;
 function renderList() {
   const el = $('#shortlist');
   $('#battleBtn').hidden = S.list.length < 2; $('#shareListBtn').hidden = !S.list.length;
-  if (!S.list.length) { el.innerHTML = `<div class="empty">${MASCOT('o', 'var(--pink)')}<h3>Votre liste est vide</h3><p>Swipez à droite ou touchez le cœur d'un prénom pour l'ajouter ici.</p><a class="btn primary" href="#swipe">Commencer à swiper</a></div>`; $('#battleArea').innerHTML = ''; return; }
+  if (!S.list.length) { el.innerHTML = `<div class="empty">${MASCOT('o', 'var(--pink)')}<h3>${L('Votre liste est vide')}</h3><p>${L("Swipez à droite ou touchez le cœur d'un prénom pour l'ajouter ici.")}</p><a class="btn primary" href="#swipe">${L('Commencer à swiper')}</a></div>`; $('#battleArea').innerHTML = ''; return; }
   const items = S.list.slice().sort((a, b) => elo(b) - elo(a));
   const played = Object.keys(S.elo).length > 0;
   const liked = (k, n) => S.profiles[k].likes.includes(n) || S.profiles[k].supers.includes(n);
   el.innerHTML = `<div class="slist">${items.map((n, i) => {
     const x = findName(n); const sup = S.profiles.A.supers.includes(n) || S.profiles.B.supers.includes(n);
     return `<div class="sitem"><div class="rank ${played ? 'r' + (i + 1) : ''}" aria-hidden="true">${played ? i + 1 : sup ? '★' : ''}</div>
-      <div class="info"><button class="nm" data-open-d="${esc(n)}">${esc(n)}</button><small>${x ? esc(x.o + ' · ' + clean1(x.m)) : 'Inventé dans le Labo'}</small>${(S.votes[n] || []).length ? `<span class="votes">👍 ${S.votes[n].length} vote${S.votes[n].length > 1 ? 's' : ''} : ${esc(S.votes[n].join(', '))}</span>` : ''}</div>
+      <div class="info"><button class="nm" data-open-d="${esc(n)}">${esc(n)}</button><small>${x ? esc(ori(x.o) + ' · ' + mean(x)) : L('Inventé dans le Labo')}</small>${(S.votes[n] || []).length ? `<span class="votes">👍 ${PL(S.votes[n].length, '{0} vote', '{0} votes')} : ${esc(S.votes[n].join(', '))}</span>` : ''}</div>
       ${S.duo ? `<div class="who-likes">${liked('A', n) ? `<span class="dot a" title="${esc(S.profiles.A.name)}">${esc(S.profiles.A.name[0])}</span>` : ''}${liked('B', n) ? `<span class="dot b" title="${esc(S.profiles.B.name)}">${esc(S.profiles.B.name[0])}</span>` : ''}</div>` : ''}
-      <button class="icon-btn" data-say="${esc(n)}" title="Écouter" aria-label="Écouter ${esc(n)}">${ICON.say}</button><button class="icon-btn" data-rm="${esc(n)}" title="Retirer" aria-label="Retirer ${esc(n)}">✕</button></div>`;
-  }).join('')}</div>${played ? '<p class="muted" style="margin-top:12px">Classés d’après vos battles.</p>' : ''}`;
+      <button class="icon-btn" data-say="${esc(n)}" title="${L('Écouter')}" aria-label="${L('Écouter {0}', esc(n))}">${ICON.say}</button><button class="icon-btn" data-rm="${esc(n)}" title="${L('Retirer')}" aria-label="${L('Retirer {0}', esc(n))}">✕</button></div>`;
+  }).join('')}</div>${played ? `<p class="muted" style="margin-top:12px">${L('Classés d’après vos battles.')}</p>` : ''}`;
 }
 $('#shortlist').addEventListener('click', e => {
   const t = e.target.closest('[data-rm],[data-say],[data-open-d]'); if (!t) return;
@@ -670,35 +755,35 @@ $('#shortlist').addEventListener('click', e => {
 });
 let B = null;
 function startBattle() {
-  if (S.list.length < 2) return toast('Il faut au moins 2 prénoms dans la liste');
+  if (S.list.length < 2) return toast(L('Il faut au moins 2 prénoms dans la liste'));
   const pool = shuffle(S.list).slice(0, 64);
-  if (S.list.length > 64) toast('Battle limitée aux 64 premiers tirés au sort');
+  if (S.list.length > 64) toast(L('Battle limitée aux 64 premiers tirés au sort'));
   B = { cur: pool, next: [], i: 0, done: 0, total: pool.length - 1 };
   renderBattle(); $('#battleArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function roundLabel(n) { return n <= 2 ? 'Finale' : n <= 4 ? 'Demi-finales' : n <= 8 ? 'Quarts de finale' : n <= 16 ? 'Huitièmes de finale' : n <= 32 ? 'Seizièmes de finale' : 'Premier tour'; }
+function roundLabel(n) { return n <= 2 ? L('Finale') : n <= 4 ? L('Demi-finales') : n <= 8 ? L('Quarts de finale') : n <= 16 ? L('Huitièmes de finale') : n <= 32 ? L('Seizièmes de finale') : L('Premier tour'); }
 function renderBattle() {
   const a = $('#battleArea'); if (!B) { a.innerHTML = ''; return; }
   if (B.i >= B.cur.length - 1) { // fin du tour (bye éventuel)
     if (B.i === B.cur.length - 1) B.next.push(B.cur[B.i]);
     if (B.next.length === 1) {
       const w = B.next[0], x = findName(w);
-      a.innerHTML = `<div class="battle champion">${MASCOT('ws', 'var(--butter)')}<div><span class="round-lbl">Grand·e gagnant·e</span></div><div class="nm">${esc(w)}</div><p class="sub" style="margin:6px auto 16px">${x ? '« ' + esc(clean1(x.m)) + ' »' : ''}</p>
-        <div class="row center"><button class="btn primary" id="bAgain">Rejouer</button><button class="btn soft" id="bSay">${ICON.say}<span>${esc(fullName(w))}</span></button><button class="btn" id="bShare">Partager le vainqueur</button></div></div>`;
+      a.innerHTML = `<div class="battle champion">${MASCOT('ws', 'var(--butter)')}<div><span class="round-lbl">${L('Grand·e gagnant·e')}</span></div><div class="nm">${esc(w)}</div><p class="sub" style="margin:6px auto 16px">${x ? Q(esc(mean(x))) : ''}</p>
+        <div class="row center"><button class="btn primary" id="bAgain">${L('Rejouer')}</button><button class="btn soft" id="bSay">${ICON.say}<span>${esc(fullName(w))}</span></button><button class="btn" id="bShare">${L('Partager le vainqueur')}</button></div></div>`;
       confetti(); $('#bAgain').onclick = startBattle; $('#bSay').onclick = () => say(fullName(w));
-      $('#bShare').onclick = () => shareLink(baseUrl() + '?list=' + enc({ t: 'Vainqueur de notre battle', n: [w, ...S.list.filter(n => n !== w)], by: P().name }), `🏆 ${w} remporte notre battle de prénoms !`, 'Battle de prénoms');
+      $('#bShare').onclick = () => shareLink(baseUrl() + '?list=' + enc({ t: L('Vainqueur de notre battle'), n: [w, ...S.list.filter(n => n !== w)], by: P().name }), L('🏆 {0} remporte notre battle de prénoms !', w), L('Battle de prénoms'));
       return;
     }
     B.cur = shuffle(B.next); B.next = []; B.i = 0;
   }
   const [l, r] = [B.cur[B.i], B.cur[B.i + 1]]; const xl = findName(l), xr = findName(r);
-  a.innerHTML = `<div class="battle"><div class="round-lbl">${roundLabel(B.cur.length)} · duel ${B.done + 1}/${B.total}</div>
-    <h3 style="margin-top:6px">Lequel préférez-vous ?</h3>
-    <div class="versus"><button class="fighter" data-win="${esc(l)}"><span class="nm">${esc(l)}</span><small>${xl ? esc(clean1(xl.m)) : 'Inventé dans le Labo'}</small></button><div class="vs">VS</div><button class="fighter" data-win="${esc(r)}"><span class="nm">${esc(r)}</span><small>${xr ? esc(clean1(xr.m)) : 'Inventé dans le Labo'}</small></button></div>
-    <div class="row center"><button class="btn sm" id="bListen">${ICON.say}<span>Écouter les deux</span></button><button class="btn ghost sm" id="bStop">Arrêter</button></div>
+  a.innerHTML = `<div class="battle"><div class="round-lbl">${roundLabel(B.cur.length)} · ${L('duel {0}/{1}', B.done + 1, B.total)}</div>
+    <h3 style="margin-top:6px">${L('Lequel préférez-vous ?')}</h3>
+    <div class="versus"><button class="fighter" data-win="${esc(l)}"><span class="nm">${esc(l)}</span><small>${xl ? esc(mean(xl)) : L('Inventé dans le Labo')}</small></button><div class="vs">VS</div><button class="fighter" data-win="${esc(r)}"><span class="nm">${esc(r)}</span><small>${xr ? esc(mean(xr)) : L('Inventé dans le Labo')}</small></button></div>
+    <div class="row center"><button class="btn sm" id="bListen">${ICON.say}<span>${L('Écouter les deux')}</span></button><button class="btn ghost sm" id="bStop">${L('Arrêter')}</button></div>
     <div class="progress"><i style="width:${(B.done / B.total) * 100}%"></i></div></div>`;
   $$('[data-win]', a).forEach(b => b.onclick = () => duel(b.dataset.win, b.dataset.win === l ? r : l));
-  $('#bListen').onclick = () => { say(fullName(l)); if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('ou bien, ' + fullName(r)); u.lang = 'fr-FR'; u.rate = .9; speechSynthesis.speak(u); } };
+  $('#bListen').onclick = () => { say(fullName(l)); if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(L('ou bien, ') + fullName(r)); u.lang = LOC; u.rate = .9; speechSynthesis.speak(u); } };
   $('#bStop').onclick = () => { B = null; renderBattle(); };
   const ff = $('.fighter', a); if (ff) ff.focus({ preventScroll: true });
 }
@@ -709,17 +794,17 @@ function duel(w, lo) {
 }
 $('#battleBtn').addEventListener('click', startBattle);
 $('#shareListBtn').addEventListener('click', () => {
-  if (!S.list.length) return toast('Votre liste est vide');
+  if (!S.list.length) return toast(L('Votre liste est vide'));
   askName();
   const top = S.list.slice().sort((a, b) => elo(b) - elo(a));
-  shareLink(baseUrl() + '?list=' + enc({ t: 'Notre shortlist de prénoms', n: top, by: S.duo ? S.profiles.A.name + ' & ' + S.profiles.B.name : P().name }), `Voici notre shortlist (${top.length} prénoms) — votez pour votre préféré ! 👶`, 'Notre shortlist');
+  shareLink(baseUrl() + '?list=' + enc({ t: L('Notre shortlist de prénoms'), n: top, by: S.duo ? S.profiles.A.name + ' & ' + S.profiles.B.name : P().name }), L('Voici notre shortlist ({0} prénoms) — votez pour votre préféré ! 👶', top.length), L('Notre shortlist'));
 });
 
 /* ---------- Labo : générateur de prénoms ---------- */
 const STYLES = {
-  all: ['Toutes origines', /./], latin: ['Latin & grec', /Latin|Grec|Italien|Espagnol|Portugais/], celte: ['Celte & breton', /Celte|Breton|Gaélique|Irlandais|Gallois/],
-  nord: ['Germanique & nordique', /Germanique|Scandinave|Anglo|Slave|Nordique/], orient: ['Arabe, turc & perse', /Arabe|Turc|Perse|Berbère/],
-  hebr: ['Hébraïque & biblique', /Hébra|Araméen/], world: ['Bout du monde', /Japonais|Hawaïen|Sanskrit|Chinois|Mandingue|Amérindien|Basque|Égyptien|Africain/],
+  all: [L('Toutes origines'), /./], latin: [L('Latin & grec'), /Latin|Grec|Italien|Espagnol|Portugais/], celte: [L('Celte & breton'), /Celte|Breton|Gaélique|Irlandais|Gallois/],
+  nord: [L('Germanique & nordique'), /Germanique|Scandinave|Anglo|Slave|Nordique/], orient: [L('Arabe, turc & perse'), /Arabe|Turc|Perse|Berbère/],
+  hebr: [L('Hébraïque & biblique'), /Hébra|Araméen/], world: [L('Bout du monde'), /Japonais|Hawaïen|Sanskrit|Chinois|Mandingue|Amérindien|Basque|Égyptien|Africain/],
 };
 let labReady = false;
 function prepLab() {
@@ -774,28 +859,28 @@ function markovGen(g, style, start, len) {
     out.add(L); res.push(cand);
   }
   return res.map(n => {
-    const L = letters(n); let bp = null, bs = null, lp = 1, ls = 1;
+    const W = letters(n); let bp = null, bs = null, lp = 1, ls = 1;
     train.forEach(x => {
-      const y = letters(x.n); let p = 0; while (p < y.length && y[p] === L[p]) p++;
-      let s = 0; while (s < y.length && y[y.length - 1 - s] === L[L.length - 1 - s]) s++;
+      const y = letters(x.n); let p = 0; while (p < y.length && y[p] === W[p]) p++;
+      let s = 0; while (s < y.length && y[y.length - 1 - s] === W[W.length - 1 - s]) s++;
       if (p > lp || (p === lp && bp && x.t > bp.t)) { lp = p; bp = x; }
       if (s > ls || (s === ls && bs && x.t > bs.t)) { ls = s; bs = x; }
     });
-    let insp = 'Une sonorité 100 % inédite';
-    const short = m => lcFirst(String(m).split(/[;:(]/)[0].replace(/[«»]/g, '').trim());
-    if (bp && bs && bp !== bs) insp = `Mi-${bp.n}, mi-${bs.n}`;
-    else if (bp || bs) { const z = bp || bs; insp = `Cousin de ${z.n} — « ${short(z.m)} »`; }
+    let insp = L('Une sonorité 100 % inédite');
+    const short = m => lcFirst(String(m).split(/[;:(]/)[0].replace(/[«»"“”]/g, '').trim());
+    if (bp && bs && bp !== bs) insp = L('Mi-{0}, mi-{1}', bp.n, bs.n);
+    else if (bp || bs) { const z = bp || bs; insp = L('Cousin de {0} — {1}', z.n, Q(short(mean(z)))); }
     return { n: n.replace(/^Mae/, 'Maë').replace(/^Noe(?=[^l])/, 'Noé'), insp };
   });
 }
 $('#genBtn').addEventListener('click', () => {
   const g = $('#genG').value, st = $('#genStyle').value, pre = $('#genStart').value.trim(), len = $('#genLen').value;
   let r = markovGen(g, st, pre, len), relaxed = [];
-  if (r.length < 4 && pre) { r = r.concat(markovGen(g, st, '', len)).slice(0, 12); relaxed.push('début libre'); }
-  if (r.length < 4 && st !== 'all') { r = r.concat(markovGen(g, 'all', pre, len)).slice(0, 12); relaxed.push('toutes origines'); }
-  if (relaxed.length && r.length) toast('Peu de résultats : contraintes assouplies (' + relaxed.join(', ') + ')');
-  $('#genOut').innerHTML = r.length ? r.map(x => `<button class="gen-chip ${inList(x.n) ? 'on' : ''}" data-gen="${esc(x.n)}"><b>${esc(x.n)}</b><small>${esc(x.insp)}</small></button>`).join('') + `<p class="muted">Touchez un prénom pour l'écouter et l'ajouter à votre liste. Aucun ne figure parmi nos ${fmt(N.length)} prénoms.</p>`
-    : '<p class="muted">Aucun prénom trouvé avec ces contraintes (et vos règles). Essayez un autre début ou une autre longueur.</p>';
+  if (r.length < 4 && pre) { r = r.concat(markovGen(g, st, '', len)).slice(0, 12); relaxed.push(L('début libre')); }
+  if (r.length < 4 && st !== 'all') { r = r.concat(markovGen(g, 'all', pre, len)).slice(0, 12); relaxed.push(L('toutes origines')); }
+  if (relaxed.length && r.length) toast(L('Peu de résultats : contraintes assouplies ({0})', relaxed.join(', ')));
+  $('#genOut').innerHTML = r.length ? r.map(x => `<button class="gen-chip ${inList(x.n) ? 'on' : ''}" data-gen="${esc(x.n)}"><b>${esc(x.n)}</b><small>${esc(x.insp)}</small></button>`).join('') + `<p class="muted">${L("Touchez un prénom pour l'écouter et l'ajouter à votre liste. Aucun ne figure parmi nos {0} prénoms.", fmt(N.length))}</p>`
+    : `<p class="muted">${L('Aucun prénom trouvé avec ces contraintes (et vos règles). Essayez un autre début ou une autre longueur.')}</p>`;
 });
 $('#genOut').addEventListener('click', e => { const b = e.target.closest('[data-gen]'); if (!b) return; toggleList(b.dataset.gen); b.classList.toggle('on', inList(b.dataset.gen)); say(fullName(b.dataset.gen)); });
 
@@ -822,8 +907,10 @@ const ORIG_ACC = { grec: ['grec', 'grecque', 'grecques'], latin: ['latin', 'lati
 const og = (o, i) => o.toLowerCase().split(/\s*[\/+]\s*/).map(p => (ORIG_ACC[p] || [p, p, p])[i]).join(' et ');
 const deN = n => /^[aeiouyhâàéèêëîïôœ]/i.test(n) ? "d'" + n : 'de ' + n;
 const clean1 = m => String(m).replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').trim();
+const mean = x => clean1(String(MEAN[x.m] || x.m).replace(/«\s*([^»]+?)\s*»/g, '‘$1’').replace(/"([^"]+)"/g, '‘$1’'));
 function genPhrase() {
-  const raw = $('#phName').value.trim(); if (!raw) return toast('Tapez un prénom');
+  if (LANG === 'en') return genPhraseEN();
+  const raw = $('#phName').value.trim(); if (!raw) return toast(L('Tapez un prénom'));
   const x = findName(raw); const n = x ? x.n : raw.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('-');
   const G = x ? x.g : 'X';
   const e = (m, f) => G === 'F' ? f : G === 'M' ? m : `${m}·${f.slice(m.length) || 'e'}`;
@@ -869,11 +956,60 @@ function genPhrase() {
       const w = fi < 0 ? (pair[0] === pair[1] ? pair[0] : pair[0] + '·' + (pair[1].slice(pair[0].length) || 'e')) : pair[fi];
       return strip(w[0]) === k ? `<b>${esc(w[0].toUpperCase())}</b>${esc(w.slice(1))}` : `<b>${esc(ch.toUpperCase())}</b> — ${esc(w)}`;
     });
-    $('#phOut').innerHTML = '<div class="acro">' + lines.join('<br>') + '</div>' + `<button class="btn soft sm copy" id="phCopy">Copier</button>`;
+    $('#phOut').innerHTML = '<div class="acro">' + lines.join('<br>') + '</div>' + `<button class="btn soft sm copy" id="phCopy">${L('Copier')}</button>`;
   } else {
-    $('#phOut').innerHTML = esc(rnd(T[tone])) + `<button class="btn soft sm copy" id="phCopy">Copier</button>`;
+    $('#phOut').innerHTML = esc(rnd(T[tone])) + `<button class="btn soft sm copy" id="phCopy">${L('Copier')}</button>`;
   }
-  $('#phCopy').onclick = () => { const t = $('#phOut').innerText.replace(/Copier$/, '').trim(); navigator.clipboard?.writeText(t).then(() => toast('Copié ✨')); };
+  phCopy();
+}
+function phCopy() { $('#phCopy').onclick = () => { const b = $('#phCopy'), t = $('#phOut').innerText.slice(0, -b.innerText.length).trim(); navigator.clipboard?.writeText(t).then(() => toast(L('Copié ✨'))); }; }
+/* Version anglaise du générateur de phrases */
+const ADJ_EN = { a: ['Adventurous', 'Adorable', 'Amazing', 'Artistic'], b: ['Bright', 'Brave', 'Bubbly', 'Bold'], c: ['Curious', 'Cheerful', 'Cuddly', 'Clever'], d: ['Daring', 'Delightful', 'Dreamy', 'Determined'], e: ['Energetic', 'Enchanting', 'Easygoing', 'Eager'], f: ['Funny', 'Fearless', 'Friendly', 'Fabulous'], g: ['Gentle', 'Generous', 'Giggly', 'Graceful'], h: ['Happy', 'Honest', 'Helpful', 'Hopeful'], i: ['Imaginative', 'Inventive', 'Inspiring', 'Irresistible'], j: ['Joyful', 'Jolly', 'Jazzy', 'Just'], k: ['Kind', 'Kooky', 'Keen'], l: ['Lovely', 'Loyal', 'Lively', 'Luminous'], m: ['Mischievous', 'Marvellous', 'Magical', 'Merry'], n: ['Noble', 'Nimble', 'Natural', 'Nifty'], o: ['Optimistic', 'Original', 'Open-hearted', 'Outgoing'], p: ['Playful', 'Passionate', 'Peaceful', 'Patient'], q: ['Quirky', 'Quick-witted'], r: ['Radiant', 'Resourceful', 'Rebellious', 'Remarkable'], s: ['Sunny', 'Sweet', 'Sensitive', 'Spirited'], t: ['Tender', 'Thoughtful', 'Tenacious', 'Terrific'], u: ['Unique', 'Upbeat', 'Unstoppable'], v: ['Vivid', 'Valiant', 'Vibrant'], w: ['Witty', 'Wonderful', 'Warm', 'Wild'], x: ['eXtraordinary', 'eXuberant'], y: ['Youthful', 'Yay!'], z: ['Zany', 'Zesty', 'Zen'] };
+const SIGNS_EN = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+const JOBS_EN = [['a pastry-chef astronaut', 'Pastry-chef astronaut'], ['the conductor of a robot orchestra', 'Robot orchestra conductor'], ['president of an imaginary country', 'President of an imaginary country'], ['world tickling champion', 'World tickling champion'], ['an inventor of new colours', 'Inventor of new colours'], ['a deep-sea explorer', 'Deep-sea explorer'], ['a treehouse architect', 'Treehouse architect'], ['a lullaby DJ', 'Lullaby DJ'], ['a unicorn vet', 'Unicorn vet'], ['a flying-scooter designer', 'Flying-scooter designer']];
+function genPhraseEN() {
+  const raw = $('#phName').value.trim(); if (!raw) return toast(L('Tapez un prénom'));
+  const x = findName(raw); const n = x ? x.n : raw.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('-');
+  const G = x ? x.g : 'X', known = !!x;
+  const pr = G === 'F' ? 'her' : G === 'M' ? 'him' : 'them';
+  const m = x ? lcFirst(mean(x)) : '', oe = x ? ori(x.o).replace(/\s*[\/+]\s*/g, ' and ') : '';
+  const fn = fullName(n), tone = $('#phTone').value, year = new Date().getFullYear(), job = rnd(JOBS_EN), up = n.toUpperCase();
+  const T = {
+    fairepart: known ? [
+      `Once upon a time there was a name that meant “${m}”…\nWe are overjoyed to introduce ${fn}, here to light up our days (and nights).`,
+      `${fn} is here! 💫\nOf ${oe} origin, the name means “${m}”. Fitting: that's exactly how we feel.`,
+      `After nine months of suspense and ${fmt(Math.floor(Math.random() * 800 + 200))} debates about the name, the verdict is in: welcome, ${fn}!`,
+    ] : [`${fn} is here! 💫\nA name invented just for ${pr}, found nowhere else.`, `After nine months of suspense, the verdict is in: welcome, ${fn}! A one-of-a-kind name, just like you.`],
+    toast: known ? [
+      `Let's raise our glasses to ${n}! May your name, which means “${m}”, be a promise kept every day. Cheers!`,
+      `To ${n}: ${x.t > 1000 ? `${fmt(x.t)} people have carried it before you, but ` : ''}you're one of a kind to us. Cheers!`,
+      `They say a name shapes a destiny. So here's to you, ${n}: “${m}”… you've already got it right.`,
+    ] : [`Let's raise our glasses to ${n}, the very first to carry this name! Cheers!`],
+    horo: [
+      `${n}'s horoscope — ${rnd(SIGNS_EN)} with Bottle rising: ${known ? `a day under the sign of “${m}”` : 'a day under the sign of novelty'}. Venus recommends a strategic nap around 2 pm.`,
+      `${n}, the stars are clear: ${known ? `your ${oe} roots bring you` : 'your brand-new name brings you'} charisma and appetite. Lucky number: ${Math.floor(Math.random() * 9) + 1}. Lucky colour: blankie.`,
+    ],
+    future: [
+      `In ${year + 30}, ${fn} will be ${job[0]}. In an interview, ${n} will say: “${known ? `My name means ‘${m}’, I had no choice.` : 'My parents invented my name, so I invented my job.'}”`,
+      `30 years from now, on LinkedIn: “${fn} — ${job[1]} · cutest baby of ${year}”.`,
+    ],
+    park: [`“${up}! We do NOT eat sand!”\n— Playground-tested: ${syll(n) <= 2 ? 'short and punchy, it carries far 📣' : 'a bit long to shout, but so classy 🎩'}`,
+      `“${n}, come and put your coat on!” … “${n}?” … “${up}!”\nVerdict: ${syll(n) <= 2 ? 'works on the first call.' : 'ideal for parents with a booming voice.'}`],
+    pitch: [
+      `🚀 ${n}, the cradle's ${known ? oe : 'home-grown'} gem. Value proposition: ${known ? `“${m}”` : 'a name nobody else has'}. ${x ? `Traction: ${lvlTxt(x).toLowerCase()}. ` : ''}Funding round: 3 dummies and a cuddly toy.`,
+      `${n}, the next big thing. Product-market fit validated by two parents and four grandparents. Roadmap: walking (Q3), talking (Q4), negotiating dessert (${year + 2}).`,
+    ],
+  };
+  if (tone === 'acro') {
+    const used = new Set();
+    const lines = [...n].map(ch => {
+      if (ch === '-' || ch === ' ') return '';
+      const k = strip(ch), all = ADJ_EN[k] || ['Wonderful'], opts = all.filter(w => !used.has(w)), w = rnd(opts.length ? opts : all); used.add(w);
+      return strip(w[0]) === k ? `<b>${esc(w[0].toUpperCase())}</b>${esc(w.slice(1))}` : `<b>${esc(ch.toUpperCase())}</b> — ${esc(w)}`;
+    });
+    $('#phOut').innerHTML = '<div class="acro">' + lines.join('<br>') + '</div>' + `<button class="btn soft sm copy" id="phCopy">${L('Copier')}</button>`;
+  } else $('#phOut').innerHTML = esc(rnd(T[tone])) + `<button class="btn soft sm copy" id="phCopy">${L('Copier')}</button>`;
+  phCopy();
 }
 $('#phBtn').addEventListener('click', genPhrase);
 
@@ -881,29 +1017,29 @@ $('#phBtn').addEventListener('click', genPhrase);
 function betScore(b, rv) {
   let s = 0; const det = [];
   const bn = findName(b.name), rn = findName(rv.name);
-  if (strip(b.name) === strip(rv.name)) { s += 50; det.push('prénom exact +50'); }
-  else if (bn && rn && bn.k === rn.k) { s += 35; det.push('même son +35'); }
-  else if (letters(b.name)[0] === letters(rv.name)[0]) { s += 10; det.push('bonne initiale +10'); }
-  if (b.date && rv.date) { const d = Math.abs((new Date(b.date + 'T12:00:00') - new Date(rv.date + 'T12:00:00')) / 864e5); const p = Math.max(0, Math.round(30 - 3 * d)); if (p) { s += p; det.push(`date +${p}`); } }
-  if (b.weight && rv.weight) { const p = Math.max(0, Math.round(20 - 40 * Math.abs(b.weight - rv.weight))); if (p) { s += p; det.push(`poids +${p}`); } }
+  if (strip(b.name) === strip(rv.name)) { s += 50; det.push(L('prénom exact +50')); }
+  else if (bn && rn && bn.k === rn.k) { s += 35; det.push(L('même son +35')); }
+  else if (letters(b.name)[0] === letters(rv.name)[0]) { s += 10; det.push(L('bonne initiale +10')); }
+  if (b.date && rv.date) { const d = Math.abs((new Date(b.date + 'T12:00:00') - new Date(rv.date + 'T12:00:00')) / 864e5); const p = Math.max(0, Math.round(30 - 3 * d)); if (p) { s += p; det.push(L('date +{0}', p)); } }
+  if (b.weight && rv.weight) { const p = Math.max(0, Math.round(20 - 40 * Math.abs(b.weight - rv.weight))); if (p) { s += p; det.push(L('poids +{0}', p)); } }
   const tb = (b.date && rv.date ? Math.abs(new Date(b.date) - new Date(rv.date)) / 864e5 : 99) * 10 + (b.weight && rv.weight ? Math.abs(b.weight - rv.weight) : 9);
   return { s, det, tb };
 }
 function betFormHTML(pool, prefix) {
-  return `<div class="field"><span>Votre prénom</span><input id="${prefix}Who" placeholder="ex : Tata Sophie" maxlength="40"></div>
-    <div class="field"><span>Votre pronostic de prénom</span><input id="${prefix}Name" list="${prefix}Cands" placeholder="Choisir ou taper" maxlength="40"><datalist id="${prefix}Cands">${(pool.cands || []).map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+  return `<div class="field"><span>${L('Votre prénom')}</span><input id="${prefix}Who" placeholder="${L('ex : Tata Sophie')}" maxlength="40"></div>
+    <div class="field"><span>${L('Votre pronostic de prénom')}</span><input id="${prefix}Name" list="${prefix}Cands" placeholder="${L('Choisir ou taper')}" maxlength="40"><datalist id="${prefix}Cands">${(pool.cands || []).map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
     ${pool.cands && pool.cands.length ? `<div class="cand">${pool.cands.map(c => `<button class="chip" data-pick="${prefix}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
-    <div class="form-row"><label>Date de naissance<input type="date" id="${prefix}Date" min="${esc(pool.due ? shiftDate(pool.due, -60) : '')}" max="${esc(pool.due ? shiftDate(pool.due, 45) : '')}"></label><label>Poids (kg)<input type="text" inputmode="decimal" id="${prefix}Weight" placeholder="ex : 3,4" maxlength="5"></label></div>${pool.due ? `<p class="muted" style="margin:-4px 0 8px">Terme prévu le ${fmtDate(pool.due, { day: 'numeric', month: 'long' })}</p>` : ''}
-    <div class="field"><span>Gage / mise (pour le fun)</span><input id="${prefix}Stake" placeholder="ex : 1 resto, 10 couches, une nuit de baby-sitting" maxlength="60"></div>`;
+    <div class="form-row"><label>${L('Date de naissance')}<input type="date" id="${prefix}Date" min="${esc(pool.due ? shiftDate(pool.due, -60) : '')}" max="${esc(pool.due ? shiftDate(pool.due, 45) : '')}"></label><label>${L('Poids (kg)')}<input type="text" inputmode="decimal" id="${prefix}Weight" placeholder="${L('ex : 3,4')}" maxlength="5"></label></div>${pool.due ? `<p class="muted" style="margin:-4px 0 8px">${L('Terme prévu le {0}', fmtDate(pool.due, { day: 'numeric', month: 'long' }))}</p>` : ''}
+    <div class="field"><span>${L('Gage / mise (pour le fun)')}</span><input id="${prefix}Stake" placeholder="${L('ex : 1 resto, 10 couches, une nuit de baby-sitting')}" maxlength="60"></div>`;
 }
 function shiftDate(d, days) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + days); return x.toISOString().slice(0, 10); }
 function readBet(prefix) {
   const who = $('#' + prefix + 'Who').value.trim(), name = $('#' + prefix + 'Name').value.trim();
-  if (!who || !name) { toast('Indiquez au moins votre prénom et votre pronostic'); return null; }
+  if (!who || !name) { toast(L('Indiquez au moins votre prénom et votre pronostic')); return null; }
   const raw = $('#' + prefix + 'Weight').value.trim().replace(',', '.');
   let weight = raw ? parseFloat(raw) : null;
   if (weight && weight > 100) weight = weight / 1000; // saisi en grammes
-  if (raw && (!weight || weight < 1 || weight > 6.5)) { toast('Poids attendu entre 1 et 6,5 kg (ex : 3,4)'); $('#' + prefix + 'Weight').focus(); return null; }
+  if (raw && (!weight || weight < 1 || weight > 6.5)) { toast(L('Poids attendu entre 1 et 6,5 kg (ex : 3,4)')); $('#' + prefix + 'Weight').focus(); return null; }
   return { who, name, date: $('#' + prefix + 'Date').value, weight: weight ? Math.round(weight * 100) / 100 : null, stake: $('#' + prefix + 'Stake').value.trim(), ts: Date.now() };
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) { $('#' + b.dataset.pick + 'Name').value = b.dataset.v; $$(`[data-pick="${b.dataset.pick}"]`).forEach(x => { x.classList.toggle('on', x === b); x.classList.add('pick'); x.setAttribute('aria-pressed', x === b); }); } });
@@ -911,17 +1047,17 @@ function renderBets() {
   const el = $('#betsArea'); const pool = S.pool;
   if (!pool) {
     const c = S.list.slice().sort((a, b) => elo(b) - elo(a)).slice(0, 8);
-    el.innerHTML = `<div class="card-soft" style="max-width:640px"><h3>Créer le tableau des paris</h3>
-      <div class="field"><span>Titre</span><input id="pTitle" value="${esc('Le bébé ' + (S.surname ? S.surname : 'de la famille'))}" maxlength="60"></div>
-      <div class="field"><span>Date prévue du terme</span><input type="date" id="pDue"></div>
-      <div class="field"><span>Prénoms proposés aux parieurs (facultatif, séparés par des virgules)</span><input id="pCands" value="${esc(c.join(', '))}" placeholder="Laissez vide pour garder le mystère"></div>
-      <label class="switch" style="margin:8px 0 14px"><input type="checkbox" id="pDecoy" checked><span></span>Ajouter 3 leurres pour brouiller les pistes 😏</label>
-      <button class="btn primary wide" id="pCreate">Créer et inviter les copains</button></div>`;
+    el.innerHTML = `<div class="card-soft" style="max-width:640px"><h3>${L('Créer le tableau des paris')}</h3>
+      <div class="field"><span>${L('Titre')}</span><input id="pTitle" value="${esc(S.surname.trim() ? L('Le bébé {0}', S.surname.trim()) : L('Le bébé de la famille'))}" maxlength="60"></div>
+      <div class="field"><span>${L('Date prévue du terme')}</span><input type="date" id="pDue"></div>
+      <div class="field"><span>${L('Prénoms proposés aux parieurs (facultatif, séparés par des virgules)')}</span><input id="pCands" value="${esc(c.join(', '))}" placeholder="${L('Laissez vide pour garder le mystère')}"></div>
+      <label class="switch" style="margin:8px 0 14px"><input type="checkbox" id="pDecoy" checked><span></span>${L('Ajouter 3 leurres pour brouiller les pistes 😏')}</label>
+      <button class="btn primary wide" id="pCreate">${L('Créer et inviter les copains')}</button></div>`;
     $('#pCreate').onclick = () => {
       let cands = parseNames($('#pCands').value);
       if ($('#pDecoy').checked && cands.length) { const dec = shuffle(N.filter(x => x.l > 300 && !cands.includes(x.n) && (x.g === (findName(cands[0]) || {}).g))).slice(0, 3).map(x => x.n); cands = shuffle([...cands, ...dec]); }
-      S.pool = { id: Math.random().toString(36).slice(2, 10), title: $('#pTitle').value.trim() || 'Le bébé', due: $('#pDue').value, cands, bets: [], reveal: null };
-      save(); renderBets(); toast('Tableau créé ! Partagez le lien 🎉');
+      S.pool = { id: Math.random().toString(36).slice(2, 10), title: $('#pTitle').value.trim() || L('Le bébé'), due: $('#pDue').value, cands, bets: [], reveal: null };
+      save(); renderBets(); toast(L('Tableau créé ! Partagez le lien 🎉'));
     };
     return;
   }
@@ -931,55 +1067,55 @@ function renderBets() {
   const counts = {}; pool.bets.forEach(b => counts[b.name] = (counts[b.name] || 0) + 1);
   const fav = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
   el.innerHTML = `<div class="bets-grid">
-    <div class="card-soft"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(pool.title)}</h3><span class="pill">${pool.bets.length} pari${pool.bets.length > 1 ? 's' : ''}</span></div>
-      ${pool.due ? `<p class="muted">Terme prévu le ${fmtDate(pool.due, { day: 'numeric', month: 'long', year: 'numeric' })}</p>` : ''}
-      ${fav && !rv ? `<p>🔥 Favori des parieurs : <b>${esc(fav[0])}</b> (${fav[1]} vote${fav[1] > 1 ? 's' : ''})</p>` : ''}
-      ${rv ? `<div class="podium">${[1, 0, 2].map(i => ranked[i] ? `<div class="p${Math.min(ranked[i].rank, 3)}"><span>${['🥇', '🥈', '🥉'][Math.min(ranked[i].rank, 3) - 1]}</span><b>${esc(ranked[i].who)}</b><small>${ranked[i].s} pts</small></div>` : '').join('')}</div>` : ''}
-      ${ranked.length ? ranked.map(b => `<div class="bet-row"><div>${rv ? `<b>${b.rank}.</b> ` : ''}<b>${esc(b.who)}</b> parie sur <b>${esc(b.name)}</b><br><small>${b.date ? fmtDate(b.date) : 'date ?'} · ${b.weight ? String(b.weight).replace('.', ',') + ' kg' : 'poids ?'}${b.stake ? ' · mise : ' + esc(b.stake) : ''}${rv ? ' · ' + b.det.join(', ') : ''}</small></div>${rv ? `<span class="score">${b.s}</span>` : `<button class="icon-btn" data-delbet="${b.ts}">✕</button>`}</div>`).join('') : '<p class="muted">Aucun pari pour l\'instant. Envoyez le lien d\'invitation !</p>'}
-      ${!rv ? `<details style="margin-top:14px"><summary class="btn ghost sm">+ Ajouter un pari sur ce téléphone</summary>${betFormHTML(pool, 'h')}<button class="btn primary wide" id="hAdd">Enregistrer le pari</button></details>` : ''}
+    <div class="card-soft"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(pool.title)}</h3><span class="pill">${PL(pool.bets.length, '{0} pari', '{0} paris')}</span></div>
+      ${pool.due ? `<p class="muted">${L('Terme prévu le {0}', fmtDate(pool.due, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>` : ''}
+      ${fav && !rv ? `<p>${L('🔥 Favori des parieurs : {0} ({1})', `<b>${esc(fav[0])}</b>`, PL(fav[1], '{0} vote', '{0} votes'))}</p>` : ''}
+      ${rv ? `<div class="podium">${[1, 0, 2].map(i => ranked[i] ? `<div class="p${Math.min(ranked[i].rank, 3)}"><span>${['🥇', '🥈', '🥉'][Math.min(ranked[i].rank, 3) - 1]}</span><b>${esc(ranked[i].who)}</b><small>${L('{0} pts', ranked[i].s)}</small></div>` : '').join('')}</div>` : ''}
+      ${ranked.length ? ranked.map(b => `<div class="bet-row"><div>${rv ? `<b>${b.rank}.</b> ` : ''}${L('{0} parie sur {1}', `<b>${esc(b.who)}</b>`, `<b>${esc(b.name)}</b>`)}<br><small>${b.date ? fmtDate(b.date) : L('date ?')} · ${b.weight ? kg(b.weight) + ' kg' : L('poids ?')}${b.stake ? ' · ' + L('mise : {0}', esc(b.stake)) : ''}${rv ? ' · ' + b.det.join(', ') : ''}</small></div>${rv ? `<span class="score">${b.s}</span>` : `<button class="icon-btn" data-delbet="${b.ts}" aria-label="${L('Supprimer')}">✕</button>`}</div>`).join('') : `<p class="muted">${L("Aucun pari pour l'instant. Envoyez le lien d'invitation !")}</p>`}
+      ${!rv ? `<details style="margin-top:14px"><summary class="btn ghost sm">${L('+ Ajouter un pari sur ce téléphone')}</summary>${betFormHTML(pool, 'h')}<button class="btn primary wide" id="hAdd">${L('Enregistrer le pari')}</button></details>` : ''}
     </div>
     <div style="display:grid;gap:20px;align-content:start">
-      <div class="card-soft"><h3>Inviter les copains</h3><p class="muted">Ils ouvrent le lien, font leur pronostic et vous renvoient leur pari en un clic.</p><button class="btn primary wide" id="pInvite">Partager le lien d'invitation</button>
-        <p class="muted" style="margin-top:14px">Un pari reçu par message ? Ouvrez simplement son lien, ou collez-le ici :</p><div class="row"><input id="pImport" placeholder="Coller le lien du pari" style="flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px"><button class="btn soft sm" id="pImportBtn">Importer</button></div></div>
-      <div class="card-soft"><h3>${rv ? 'Révélé !' : 'Le grand jour'}</h3>
-        ${rv ? `<p>C'est <b>${esc(rv.name)}</b>${rv.weight ? ', ' + String(rv.weight).replace('.', ',') + ' kg' : ''}${rv.date ? ', né·e le ' + fmtDate(rv.date) : ''} !</p><button class="btn soft sm" id="pShareRes">Partager le classement</button> <button class="btn ghost sm" id="pUnreveal">Annuler la révélation</button>` :
-      `<p class="muted">Saisissez la vérité pour calculer le classement : prénom exact 50 pts, même son 35, initiale 10, date jusqu'à 30, poids jusqu'à 20.</p>
-        <div class="field"><span>Prénom</span><input id="rName" placeholder="Le vrai prénom"></div><div class="form-row"><label>Date<input type="date" id="rDate"></label><label>Poids (kg)<input type="number" step="0.01" id="rWeight"></label></div><button class="btn primary wide" id="pReveal">Révéler et classer</button>`}
-        <button class="btn ghost sm" id="pReset" style="margin-top:12px">Supprimer ce tableau</button></div>
+      <div class="card-soft"><h3>${L('Inviter les copains')}</h3><p class="muted">${L('Ils ouvrent le lien, font leur pronostic et vous renvoient leur pari en un clic.')}</p><button class="btn primary wide" id="pInvite">${L("Partager le lien d'invitation")}</button>
+        <p class="muted" style="margin-top:14px">${L('Un pari reçu par message ? Ouvrez simplement son lien, ou collez-le ici :')}</p><div class="row"><input id="pImport" placeholder="${L('Coller le lien du pari')}" style="flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px"><button class="btn soft sm" id="pImportBtn">${L('Importer')}</button></div></div>
+      <div class="card-soft"><h3>${rv ? L('Révélé !') : L('Le grand jour')}</h3>
+        ${rv ? `<p>${L("C'est {0} !", `<b>${esc(rv.name)}</b>${rv.weight ? ', ' + kg(rv.weight) + ' kg' : ''}${rv.date ? ', ' + L('né·e le {0}', fmtDate(rv.date)) : ''}`)}</p><button class="btn soft sm" id="pShareRes">${L('Partager le classement')}</button> <button class="btn ghost sm" id="pUnreveal">${L('Annuler la révélation')}</button>` :
+      `<p class="muted">${L("Saisissez la vérité pour calculer le classement : prénom exact 50 pts, même son 35, initiale 10, date jusqu'à 30, poids jusqu'à 20.")}</p>
+        <div class="field"><span>${L('Prénom')}</span><input id="rName" placeholder="${L('Le vrai prénom')}"></div><div class="form-row"><label>${L('Date')}<input type="date" id="rDate"></label><label>${L('Poids (kg)')}<input type="number" step="0.01" id="rWeight"></label></div><button class="btn primary wide" id="pReveal">${L('Révéler et classer')}</button>`}
+        <button class="btn ghost sm" id="pReset" style="margin-top:12px">${L('Supprimer ce tableau')}</button></div>
     </div></div>`;
   $$('[data-delbet]', el).forEach(b => b.onclick = () => { pool.bets = pool.bets.filter(x => String(x.ts) !== b.dataset.delbet); save(); renderBets(); });
-  const ha = $('#hAdd'); if (ha) ha.onclick = () => { const b = readBet('h'); if (b) { const i = pool.bets.findIndex(x => strip(x.who) === strip(b.who)); if (i >= 0) pool.bets[i] = b; else pool.bets.push(b); save(); renderBets(); toast('Pari enregistré 🎲'); } };
-  $('#pInvite').onclick = () => shareLink(baseUrl() + '?bet=' + enc({ id: pool.id, t: pool.title, due: pool.due, c: pool.cands }), `🎲 ${pool.title} : à vous de parier sur le prénom, la date et le poids !`, pool.title);
-  $('#pImportBtn').onclick = () => { const v = $('#pImport').value; const m = v.match(/betr=([\w-]+)/); if (!m) return toast('Lien de pari invalide'); importBet(m[1]); };
-  const r = $('#pReveal'); if (r) r.onclick = () => { const name = $('#rName').value.trim(); if (!name) return toast('Indiquez le prénom'); pool.reveal = { name, date: $('#rDate').value, weight: parseFloat($('#rWeight').value) || null }; save(); renderBets(); confetti(); };
+  const ha = $('#hAdd'); if (ha) ha.onclick = () => { const b = readBet('h'); if (b) { const i = pool.bets.findIndex(x => strip(x.who) === strip(b.who)); if (i >= 0) pool.bets[i] = b; else pool.bets.push(b); save(); renderBets(); toast(L('Pari enregistré 🎲')); } };
+  $('#pInvite').onclick = () => shareLink(baseUrl() + '?bet=' + enc({ id: pool.id, t: pool.title, due: pool.due, c: pool.cands }), L('🎲 {0} : à vous de parier sur le prénom, la date et le poids !', pool.title), pool.title);
+  $('#pImportBtn').onclick = () => { const v = $('#pImport').value; const m = v.match(/betr=([\w-]+)/); if (!m) return toast(L('Lien de pari invalide')); importBet(m[1]); };
+  const r = $('#pReveal'); if (r) r.onclick = () => { const name = $('#rName').value.trim(); if (!name) return toast(L('Indiquez le prénom')); pool.reveal = { name, date: $('#rDate').value, weight: parseFloat($('#rWeight').value) || null }; save(); renderBets(); confetti(); };
   const u = $('#pUnreveal'); if (u) u.onclick = () => { pool.reveal = null; save(); renderBets(); };
-  const sr = $('#pShareRes'); if (sr) sr.onclick = () => shareLink(baseUrl(), `🎉 ${pool.title} s'appelle ${rv.name} !\n🏆 Classement des paris :\n` + ranked.slice(0, 10).map(b => `${b.rank}. ${b.who} — ${b.s} pts (${b.name})${b.stake ? ' · mise : ' + b.stake : ''}`).join('\n') + (ranked[0] && ranked[0].stake ? `\n🎁 ${ranked[0].who} remporte : ${ranked[0].stake}` : ''), pool.title);
-  $('#pReset').onclick = () => { if (confirm('Supprimer le tableau et tous les paris ?')) { S.pool = null; save(); renderBets(); } };
+  const sr = $('#pShareRes'); if (sr) sr.onclick = () => shareLink(baseUrl(), L("🎉 {0} s'appelle {1} !", pool.title, rv.name) + '\n' + L('🏆 Classement des paris :') + '\n' + ranked.slice(0, 10).map(b => `${b.rank}. ${b.who} — ${L('{0} pts', b.s)} (${b.name})${b.stake ? ' · ' + L('mise : {0}', b.stake) : ''}`).join('\n') + (ranked[0] && ranked[0].stake ? '\n' + L('🎁 {0} remporte : {1}', ranked[0].who, ranked[0].stake) : ''), pool.title);
+  $('#pReset').onclick = () => { if (confirm(L('Supprimer le tableau et tous les paris ?'))) { S.pool = null; save(); renderBets(); } };
 }
 const parseNames = s => String(s || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).map(x => (findName(x) || {}).n || x).slice(0, 15);
 function importBet(code) {
   try {
     const b = dec(code);
-    if (!S.pool) return toast("Ce pari est destiné au téléphone qui a créé le tableau des paris");
-    if (S.pool.id !== b.id) return toast('Ce pari concerne un autre tableau');
-    if (S.pool.reveal) return toast(`Trop tard : les résultats sont déjà révélés (pari de ${String(b.who).slice(0, 40)} refusé)`);
+    if (!S.pool) return toast(L('Ce pari est destiné au téléphone qui a créé le tableau des paris'));
+    if (S.pool.id !== b.id) return toast(L('Ce pari concerne un autre tableau'));
+    if (S.pool.reveal) return toast(L('Trop tard : les résultats sont déjà révélés (pari de {0} refusé)', String(b.who).slice(0, 40)));
     const who = String(b.who || '').slice(0, 40); if (!who || !b.name) throw new Error('bet');
     const w = +b.weight; const bet = { who, name: String(b.name).slice(0, 40), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : '', weight: w >= 1 && w <= 6.5 ? w : null, stake: String(b.stake || '').slice(0, 60), ts: +b.ts || Date.now() };
     const i = S.pool.bets.findIndex(x => strip(x.who) === strip(who));
-    if (i >= 0) { if (S.pool.bets[i].ts === bet.ts) return toast('Pari déjà enregistré'); S.pool.bets[i] = bet; toast(`Pari de ${who} mis à jour 🔄`); }
-    else { S.pool.bets.push(bet); toast(`Pari de ${who} ajouté 🎲`); }
+    if (i >= 0) { if (S.pool.bets[i].ts === bet.ts) return toast(L('Pari déjà enregistré')); S.pool.bets[i] = bet; toast(L('Pari de {0} mis à jour 🔄', who)); }
+    else { S.pool.bets.push(bet); toast(L('Pari de {0} ajouté 🎲', who)); }
     save(); renderBets();
-  } catch (e) { toast('Lien de pari illisible'); }
+  } catch (e) { toast(L('Lien de pari illisible')); }
 }
 
 /* ---------- Pages partagées (liens) ---------- */
 function castVote(n) {
   const ctx = sharedCtx || {};
   let me = S.me || (/^Parent [12]$/.test(P().name) ? '' : P().name);
-  if (!me) { me = (prompt('Votre prénom, pour que les parents sachent qui a voté :', '') || '').trim().slice(0, 30); if (!me) return; }
+  if (!me) { me = (prompt(L('Votre prénom, pour que les parents sachent qui a voté :'), '') || '').trim().slice(0, 30); if (!me) return; }
   S.me = me; save();
-  shareLink(baseUrl() + '?vote=' + enc({ n, by: me, t: ctx.t || '' }), `👍 ${me} vote pour ${n} !${ctx.by ? ' (pour ' + ctx.by + ')' : ''} Ouvrez le lien pour enregistrer mon vote.`, 'Mon vote');
-  toast(`Vote pour ${n} prêt à être envoyé${ctx.by ? ' à ' + ctx.by : ''} 💌`);
+  shareLink(baseUrl() + '?vote=' + enc({ n, by: me, t: ctx.t || '' }), L('👍 {0} vote pour {1} !', me, n) + (ctx.by ? ' ' + L('(pour {0})', ctx.by) : '') + ' ' + L('Ouvrez le lien pour enregistrer mon vote.'), L('Mon vote'));
+  toast(ctx.by ? L('Vote pour {0} prêt à être envoyé à {1} 💌', n, ctx.by) : L('Vote pour {0} prêt à être envoyé 💌', n));
 }
 function sharedView(html) { $('#view-shared').innerHTML = html; $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-shared')); $$('.tab').forEach(t => t.classList.remove('on')); }
 function handleParams() {
@@ -987,25 +1123,25 @@ function handleParams() {
   try {
     if (p.has('vote')) {
       const d = dec(p.get('vote')); clean();
-      const n = String(d.n || '').slice(0, 40), by = String(d.by || 'Un proche').slice(0, 30);
+      const n = String(d.n || '').slice(0, 40), by = String(d.by || L('Un proche')).slice(0, 30);
       if (!n) throw new Error('vote');
       const v = S.votes[n] = Array.isArray(S.votes[n]) ? S.votes[n] : [];
       Object.keys(S.votes).forEach(k => { if (k !== n) S.votes[k] = S.votes[k].filter(x => x !== by); }); // un vote par personne
       if (!v.includes(by)) v.push(by);
       if (!inList(n)) S.list.push(n);
-      save(); renderNav(); location.hash = 'list'; show('list'); toast(`👍 ${by} a voté pour ${n} !`); confetti();
+      save(); renderNav(); location.hash = 'list'; show('list'); toast(L('👍 {0} a voté pour {1} !', by, n)); confetti();
       return true;
     }
     if (p.has('list')) {
       const d = dec(p.get('list')); const names = (Array.isArray(d.n) ? d.n : []).slice(0, 60).map(String);
       if (!names.length) throw new Error('list');
       sharedCtx = { t: d.t || '', by: d.by || '', names };
-      const card = n => { const x = findName(n); const btn = `<button class="btn primary vote-btn" data-vote="${esc(x ? x.n : n)}" aria-label="Je vote pour ${esc(x ? x.n : n)}">${ICON.heart}<span>Je vote</span></button>`;
-        return x ? cardHTML(x).replace(/<button class="heart[^]*?<\/button>/, '').replace(/<\/article>$/, btn + '</article>') : `<article class="ncard" data-g="X"><div class="nm">${esc(n)}</div><div class="mean">Inventé dans le Labo</div>${btn}</article>`; };
-      sharedView(`<div class="shared-hero">${MASCOT('b', 'var(--pink)')}<p><span class="pill">Envoyé par ${esc(d.by || 'un proche')}</span></p><h2 style="margin-top:12px">${esc(d.t || 'Une liste de prénoms')}</h2><p class="sub" style="margin:0 auto 16px">Touchez un prénom pour découvrir son sens et son histoire, puis votez pour votre préféré : votre vote sera envoyé ${d.by ? 'à ' + esc(d.by) : 'aux parents'}.</p></div>
+      const card = n => { const x = findName(n); const btn = `<button class="btn primary vote-btn" data-vote="${esc(x ? x.n : n)}" aria-label="${L('Je vote pour {0}', esc(x ? x.n : n))}">${ICON.heart}<span>${L('Je vote')}</span></button>`;
+        return x ? cardHTML(x).replace(/<button class="heart[^]*?<\/button>/, '').replace(/<\/article>$/, btn + '</article>') : `<article class="ncard" data-g="X"><div class="nm">${esc(n)}</div><div class="mean">${L('Inventé dans le Labo')}</div>${btn}</article>`; };
+      sharedView(`<div class="shared-hero">${MASCOT('b', 'var(--pink)')}<p><span class="pill">${L('Envoyé par {0}', esc(d.by || L('un proche')))}</span></p><h2 style="margin-top:12px">${esc(d.t || L('Une liste de prénoms'))}</h2><p class="sub" style="margin:0 auto 16px">${d.by ? L('Touchez un prénom pour découvrir son sens et son histoire, puis votez pour votre préféré : votre vote sera envoyé à {0}.', esc(d.by)) : L('Touchez un prénom pour découvrir son sens et son histoire, puis votez pour votre préféré : votre vote sera envoyé aux parents.')}</p></div>
         <div class="grid" id="shGrid">${names.map(card).join('')}</div>
-        <div class="row" style="justify-content:center;margin-top:26px"><button class="btn ghost" id="shImport">Garder ces prénoms pour moi</button><button class="btn ghost" id="shExplore">Découvrir l'application</button></div>`);
-      $('#shImport').onclick = () => { names.forEach(n => { if (!inList(n)) S.list.push(n); }); save(); renderNav(); toast(`${names.length} prénoms ajoutés à votre liste`); leaveShared('list'); };
+        <div class="row" style="justify-content:center;margin-top:26px"><button class="btn ghost" id="shImport">${L('Garder ces prénoms pour moi')}</button><button class="btn ghost" id="shExplore">${L("Découvrir l'application")}</button></div>`);
+      $('#shImport').onclick = () => { names.forEach(n => { if (!inList(n)) S.list.push(n); }); save(); renderNav(); toast(PL(names.length, '{0} prénom ajouté à votre liste', '{0} prénoms ajoutés à votre liste')); leaveShared('list'); };
       $('#shExplore').onclick = () => leaveShared(S.onb ? 'swipe' : 'start');
       $('#shGrid').addEventListener('click', e => {
         const v = e.target.closest('[data-vote]'); if (v) { e.stopPropagation(); return castVote(v.dataset.vote); }
@@ -1018,7 +1154,7 @@ function handleParams() {
       const d = dec(p.get('duo')); const ok = n => typeof n === 'string' && n.length < 40;
       const likes = Array.isArray(d.l) ? d.l.filter(ok) : [], supers = Array.isArray(d.s) ? d.s.filter(ok) : [];
       clean();
-      if (!likes.length && !supers.length) { toast("Ce lien ne contient aucun j'aime"); return false; }
+      if (!likes.length && !supers.length) { toast(L("Ce lien ne contient aucun j'aime")); return false; }
       // l'autre parent est importé dans le profil B (ou A si B est le profil actif) ; ses choix remplacent les précédents
       const slot = S.active === 'A' ? 'B' : 'A'; const prof = S.profiles[slot];
       prof.name = String(d.from || prof.name).slice(0, 30); prof.likes = [...new Set(likes)]; prof.supers = [...new Set(supers)];
@@ -1027,21 +1163,21 @@ function handleParams() {
       if (!S.onb && d.r && typeof d.r === 'object') { S.rules = fixRules(d.r); if (typeof d.sn === 'string') S.surname = d.sn.slice(0, 40); S.onb = adopted = true; hCache.clear(); refreshCount(true); exploreDirty = true; }
       S.duo = true; const m = matches(); m.forEach(n => { if (!inList(n) && !S.removed.includes(n)) S.list.push(n); }); save();
       const total = likes.length + supers.length;
-      sharedView(`<div class="shared-hero">${MASCOT('ws', 'var(--mint)')}<h2>${esc(prof.name)} vous a envoyé ${total} j'aime${supers.length ? ` dont ${supers.length} coup${supers.length > 1 ? 's' : ''} de cœur ⭐` : ''}</h2><p class="sub" style="margin:0 auto 20px">${m.length ? `Vous avez déjà <b>${m.length} match${m.length > 1 ? 's' : ''}</b> : ${esc(m.slice(0, 8).join(', '))}${m.length > 8 ? '…' : ''}` : 'Aucun match pour l\'instant : swipez à votre tour, ses préférés apparaîtront dans votre pile (sans vous dire lesquels 🤫).'}${adopted ? ' Ses critères ont été repris pour vous.' : ''}</p>
-        <div class="row" style="justify-content:center"><a class="btn primary" href="#swipe">Swiper à mon tour</a><a class="btn soft" href="#list">Voir la liste</a></div></div>`);
+      sharedView(`<div class="shared-hero">${MASCOT('ws', 'var(--mint)')}<h2>${L("{0} vous a envoyé {1} j'aime", esc(prof.name), total)}${supers.length ? PL(supers.length, ' dont {0} coup de cœur ⭐', ' dont {0} coups de cœur ⭐') : ''}</h2><p class="sub" style="margin:0 auto 20px">${m.length ? L('Vous avez déjà {0} : {1}', `<b>${PL(m.length, '{0} match', '{0} matchs')}</b>`, esc(m.slice(0, 8).join(', ')) + (m.length > 8 ? '…' : '')) : L("Aucun match pour l'instant : swipez à votre tour, ses préférés apparaîtront dans votre pile (sans vous dire lesquels 🤫).")}${adopted ? ' ' + L('Ses critères ont été repris pour vous.') : ''}</p>
+        <div class="row" style="justify-content:center"><a class="btn primary" href="#swipe">${L('Swiper à mon tour')}</a><a class="btn soft" href="#list">${L('Voir la liste')}</a></div></div>`);
       renderProfileBtn(); renderNav(); deck = null; if (m.length) confetti();
       return true;
     }
     if (p.has('betr')) { const code = p.get('betr'); clean(); location.hash = 'bets'; show('bets'); importBet(code); return true; }
     if (p.has('bet')) {
       const d = dec(p.get('bet')); const pool = { cands: (d.c || []).map(String), due: d.due || '' };
-      sharedView(`<div class="card-soft" style="max-width:560px;margin:10px auto">${MASCOT('q', 'var(--butter)')}<h2>${esc(d.t || 'Les paris sont ouverts')}</h2><p class="sub">Devinez le prénom, la date de naissance et le poids. Les parents vous classeront le grand jour !</p>
-        ${betFormHTML(pool, 'f')}<button class="btn primary wide" id="fSend">Envoyer mon pari aux parents</button><p class="muted" style="margin-top:10px">Votre pari part sous forme de lien, par le canal de votre choix (SMS, WhatsApp…).</p></div>`);
-      $('#fSend').onclick = async () => { const b = readBet('f'); if (!b) return; await shareLink(baseUrl() + '?betr=' + enc({ id: d.id, ...b }), `🎲 Mon pari pour ${d.t} : ${b.name}${b.weight ? ', ' + b.weight + ' kg' : ''}${b.date ? ', le ' + fmtDate(b.date) : ''}. Ouvrez le lien pour l'enregistrer !`, 'Mon pari');
-        $('#fSend').insertAdjacentHTML('afterend', `<p class="card-soft" style="margin-top:12px">✅ Pari prêt : <b>${esc(b.name)}</b>${b.date ? ', ' + fmtDate(b.date) : ''}${b.weight ? ', ' + String(b.weight).replace('.', ',') + ' kg' : ''}. S'il n'est pas parti, touchez de nouveau le bouton. Vous pouvez le modifier et le renvoyer : seul le dernier compte.</p>`); };
+      sharedView(`<div class="card-soft" style="max-width:560px;margin:10px auto">${MASCOT('q', 'var(--butter)')}<h2>${esc(d.t || L('Les paris sont ouverts'))}</h2><p class="sub">${L('Devinez le prénom, la date de naissance et le poids. Les parents vous classeront le grand jour !')}</p>
+        ${betFormHTML(pool, 'f')}<button class="btn primary wide" id="fSend">${L('Envoyer mon pari aux parents')}</button><p class="muted" style="margin-top:10px">${L('Votre pari part sous forme de lien, par le canal de votre choix (SMS, WhatsApp…).')}</p></div>`);
+      $('#fSend').onclick = async () => { const b = readBet('f'); if (!b) return; await shareLink(baseUrl() + '?betr=' + enc({ id: d.id, ...b }), L('🎲 Mon pari pour {0} : {1}', d.t, b.name) + (b.weight ? ', ' + kg(b.weight) + ' kg' : '') + (b.date ? ', ' + fmtDate(b.date) : '') + '. ' + L("Ouvrez le lien pour l'enregistrer !"), L('Mon pari'));
+        $('#fSend').insertAdjacentHTML('afterend', `<p class="card-soft" style="margin-top:12px">${L('✅ Pari prêt : {0}', `<b>${esc(b.name)}</b>${b.date ? ', ' + fmtDate(b.date) : ''}${b.weight ? ', ' + kg(b.weight) + ' kg' : ''}`)}. ${L("S'il n'est pas parti, touchez de nouveau le bouton. Vous pouvez le modifier et le renvoyer : seul le dernier compte.")}</p>`); };
       return true;
     }
-  } catch (e) { toast('Ce lien de partage semble abîmé'); clean(); }
+  } catch (e) { toast(L('Ce lien de partage semble abîmé')); clean(); }
   return false;
 }
 
@@ -1059,6 +1195,18 @@ function confetti() {
 }
 
 /* ---------- Démarrage ---------- */
+// textes fixes de index.html (clé = texte français)
+if (LANG !== 'fr') {
+  document.title = L(document.title);
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let t; (t = w.nextNode());) { const v = t.nodeValue.trim(); if (v && DICT[v]) t.nodeValue = t.nodeValue.replace(v, DICT[v]); }
+  $$('[placeholder],[aria-label],[title]').forEach(el => ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v && DICT[v]) el.setAttribute(a, DICT[v]); }));
+}
+{ const to = LANG === 'fr' ? 'en' : 'fr', b = $('#langBtn');
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span>${to.toUpperCase()}</span>`;
+  b.lang = to; b.setAttribute('aria-label', to === 'en' ? 'English' : 'Français'); b.title = to === 'en' ? 'English' : 'Français';
+  b.addEventListener('click', () => { S.lang = to; save(); if (currentView() === 'start') sessionStorage.setItem('smnWiz', wizI); location.reload(); }); }
+{ const sw = sessionStorage.getItem('smnWiz'); if (sw !== null) { wizI = Math.min(+sw || 0, STEPS.length); sessionStorage.removeItem('smnWiz'); } }
 $('#brandMark').innerHTML = MASCOT('', 'var(--pink)');
 $('#groupToggle').checked = S.group; syncSort();
 renderNav(); renderProfileBtn(); refreshCount(true);

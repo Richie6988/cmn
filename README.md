@@ -1,21 +1,25 @@
 # Say my name
 
-Application web 100 % statique pour choisir le prénom de bébé, à deux et sans se fâcher.
+Application web 100 % statique pour choisir le prénom de bébé, à deux et sans se fâcher. En français et en anglais.
 
 **2 366 prénoms** avec leur sens, leur origine, leur fête et le nombre de fois où ils ont été donnés en France.
 
 ## Le parcours
 
 1. **Un questionnaire de 7 questions** pose les règles avant tout : fille, garçon, mixte ou surprise ; nom de famille (facultatif) ; prénom composé ou non ; origines à garder ; connotations religieuses à éviter ; populaire ou rare ; petites manies (pas de « a », pas de finale en -a, court, long, lettres interdites) ; seul·e ou à deux. Le nombre de prénoms restants s'affiche en direct.
-2. **Le swipe** présente ensuite les prénoms un par un. À deux, chacun swipe de son côté (même téléphone ou par lien) et seuls les matchs entrent dans la liste. Le lien envoyé au partenaire transmet aussi les critères.
+2. **Le swipe** présente ensuite les prénoms un par un. Refuser un prénom propose d'écarter d'un coup toute sa famille : non à Matthieu, et Mathieu, Matthew, Mateo, Mahé… peuvent partir avec lui (chaque prénom se décoche, et « Annuler » les remet dans la pile). À deux, chacun swipe de son côté (même téléphone ou par lien) et seuls les matchs entrent dans la liste. Le lien envoyé au partenaire transmet aussi les critères.
 3. **Ma liste** : battle pour départager, puis lien de vote pour la famille.
 4. En bonus : **Explorer** (recherche par prénom, sens ou origine), **le Labo** (prénoms inventés, phrases) et **les Paris** entre amis.
 
 Les critères restent visibles en haut du swipe et de l'exploration, et se modifient à tout moment.
 
+## Langues
+
+L'interface suit la langue du navigateur (français, sinon anglais) et se change avec le bouton FR / EN de l'en-tête. Les traductions sont dans `js/i18n.js` (clé = texte français) et les significations anglaises dans `data/names.en.js`. Ajouter une langue revient à ajouter un dictionnaire. La popularité reste celle des naissances en France.
+
 ## Ce qu'affiche une fiche
 
-Le sens, l'origine, la fête, la popularité en trois niveaux (populaire, discret, rare) et le nombre de fois où le prénom a été donné depuis 1900. Les orthographes voisines sont regroupées (Mathis, Matis, Mathys). Avec un nom de famille, une note d'harmonie signale rimes et initiales malheureuses.
+Le sens, l'origine, la fête, la popularité en trois niveaux (populaire, discret, rare) et le nombre de fois où le prénom a été donné depuis 1900. Les orthographes voisines sont regroupées (Mathis, Matis, Mathys) et les prénoms de même racine sont listés (Lucas : Luc, Lucie, Luca, Luke…). Avec un nom de famille, une note d'harmonie signale rimes et initiales malheureuses.
 
 Toutes les données restent dans le navigateur (localStorage). Les liens de partage encodent leur contenu dans l'URL.
 
