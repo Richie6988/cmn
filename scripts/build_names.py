@@ -19,56 +19,75 @@ for r in csv.DictReader(open(D+'nat2021.csv', encoding='utf-8'), delimiter=';'):
     tot[p] += n; bysex[(p, r['sexe'])] += n
     dec[p][(y-1900)//10] += n; year[p][y] += n
     if y >= 2012: rec[p] += n
+    if y >= 2000: bysex[(p, 'r' + r['sexe'])] += n
     if y == 2021: last[p] += n
 
-orig = {}
-def add(k, o, m, root):
-    if k and k not in orig: orig[k] = (o, m, root)
-for line in open(os.path.join(HERE, 'supplement.txt'), encoding='utf-8'):
-    if '|' in line:
-        n, o, m = line.strip().split('|'); add(pkey(n), o, m, n)
+orig = {}; exact = {}
+def add(k, o, m, root, d=orig):
+    if k and k not in d: d[k] = (o, m, root)
+SUPP = []
+for fn in ('corrections.txt', 'supplement.txt'):
+    path = os.path.join(HERE, fn)
+    if not os.path.exists(path): continue
+    for line in open(path, encoding='utf-8'):
+        if line.count('|') == 2:
+            n, o, m = [x.strip() for x in line.split('|')]; SUPP.append((n, o, m))
 rows = list(csv.DictReader(open(D+'orig.csv', encoding='utf-8-sig')))
+# 1) correspondance exacte (prioritaire) : corrections > complément > base > variantes déclarées
+for n, o, m in SUPP: add(strip(n), o, m, n, exact)
+for r in rows: add(strip(r['prenom']), r['origine'], r['signification'], r['prenom'], exact)
+for r in rows:
+    for v in (r['variantes'] or '').split(';'):
+        if v.strip(): add(strip(v.strip()), r['origine'], r['signification'], r['prenom'], exact)
+# 2) repli phonétique, uniquement sur les prénoms principaux
+for n, o, m in SUPP: add(pkey(n), o, m, n)
 for r in rows: add(pkey(r['prenom']), r['origine'], r['signification'], r['prenom'])
 for r in rows:
     for v in (r['variantes'] or '').split(';'):
-        add(pkey(v.strip()), r['origine'], r['signification'], r['prenom'])
-fete = {pkey(r['prenom']): r['fete'] for r in csv.DictReader(open(D+'fete.csv', encoding='utf-8-sig'))}
+        if v.strip(): add(pkey(v.strip()), r['origine'], r['signification'], r['prenom'])
+def lookup(p): return exact.get(strip(p)) or orig.get(pkey(p))
+fete = {strip(r['prenom']): r['fete'] for r in csv.DictReader(open(D+'fete.csv', encoding='utf-8-sig'))}
 
 def lcfirst(s): return s if re.match(r'(Dieu|Yahvé|Allah|Seigneur)\b', s) else s[:1].lower() + s[1:]
 
 def title(p):
     return re.sub(r"(^|[-' ])(\w)", lambda m: m.group(1)+m.group(2).upper(), p.lower())
 
-ISL = re.compile(r"Dieu|Allah|prophète|serviteur|foi|loué|paradis|ange|muezzin|Mecque|Coran|religion|Tout-Puissant|islam|miséricord|Abou Bakr|Othmane|guidé|sacrée", re.I)
+ISL = re.compile(r"\b(Dieu|Allah|prophète|serviteur|foi|loué|paradis|ange|muezzin|Mecque|Coran|religion|Tout-Puissant|islam|miséricorde|Abou Bakr|Othmane|guidé|sacrée|soumission|verset|pèlerin)", re.I)
+MYT = re.compile(r"\b(dieu|déesse|mytholog\w*|nymphe|muse|titan\w*)\b", re.I)
 ISL_NAMES = {pkey(x) for x in "Mohamed Mohammed Muhammad Ahmed Ahmad Fatima Fatma Aicha Khadija Ali Omar Othmane Hamza Bilal Bilel Hussein Hassan Zineb Zaynab Mariam Maryam Ibrahim Ismail Youssef Yusuf Moussa Issa Yacine Yassine Taha Mahdi Imran Amine Amina Soumaya Hafsa Asma Safiya Ilyes".split()}
 
-out = []
+out = []; missing = []
+rec00 = collections.Counter()
 for p in tot:
     if not (tot[p] >= 2000 or rec[p] >= 300): continue
-    k = pkey(p); info = orig.get(k)
+    k = pkey(p); info = lookup(p)
     if not info and '-' in p:
-        parts = [orig.get(pkey(x)) for x in p.split('-')]
+        parts = [lookup(x) for x in p.split('-')]
         if all(parts):
-            info = (' + '.join(dict.fromkeys(x[0] for x in parts)),
-                    ' — '.join(f"{title(a)} : {x[1]}" for a, x in zip(p.split('-'), parts)), p)
-    if not info: continue
+            info = (' / '.join(dict.fromkeys(x[0] for x in parts)),
+                    ' ; '.join(f"{title(a)}, « {lcfirst(x[1])} »" for a, x in zip(p.split('-'), parts)), p)
+    if not info:
+        if rec[p] >= 1500: missing.append(p)
+        continue
     o, m, root = info
     mm = re.match(r"^(?:Forme|Dérivé|Diminutif|Variante)[^:;]*? (?:de |d'|du )([A-ZÉÈ][\wéèëïîôàç-]+)\)?$", m)
-    if mm and pkey(mm.group(1)) in orig and orig[pkey(mm.group(1))][1] != m:
-        m = m + ' : ' + lcfirst(orig[pkey(mm.group(1))][1])
-    m_, f_ = bysex[(p, '1')], bysex[(p, '2')]
+    rt = lookup(mm.group(1)) if mm else None
+    if rt and rt[1] != m and not rt[1].startswith(('Forme', 'Variante', 'Dérivé', 'Diminutif')):
+        m = m + ' : ' + lcfirst(rt[1])
+    m_, f_ = (bysex[(p, 'r1')], bysex[(p, 'r2')]) if bysex[(p, 'r1')] + bysex[(p, 'r2')] >= 200 else (bysex[(p, '1')], bysex[(p, '2')])
     g = 'X' if min(m_, f_) / max(m_, f_, 1) > 0.15 else ('M' if m_ > f_ else 'F')
     rel = []
-    if k in fete: rel.append('chr')
-    if re.search(r'Hébra|Araméen', o) or re.search(r'Yahvé|Seigneur|Dieu', m) and not o.startswith('Arabe'): rel.append('bib')
-    if (o.startswith('Arabe') or o.startswith('Turc')) and (ISL.search(m) or k in ISL_NAMES): rel.append('isl')
+    if strip(p) in fete or all(strip(x) in fete for x in p.split('-')): rel.append('chr')
+    if re.search(r'Hébra|Araméen', o): rel.append('bib')
+    if (o.startswith(('Arabe', 'Turc', 'Perse', 'Mandingue'))) and (ISL.search(m) or k in ISL_NAMES): rel.append('isl')
     if k in ISL_NAMES and 'isl' not in rel: rel.append('isl')
     if re.search(r'Sanskrit|Hindi', o): rel.append('hin')
-    if re.search(r'dieu|déesse|mytholog', m, re.I) and not rel: rel.append('myt')
+    if MYT.search(m) and not rel: rel.append('myt')
     peak = year[p].most_common(1)[0][0]
     out.append({'n': title(p), 'g': g, 't': tot[p], 'r': rec[p], 'l': last[p], 'y': peak,
                 'd': dec[p], 'o': o, 'm': m, 'k': k, 'fam': title(root), 'rel': rel,
-                'f': fete.get(k, ''), 'c': 1 if '-' in p else 0})
+                'f': fete.get(strip(p), ''), 'c': 1 if '-' in p else 0})
 
 out.sort(key=lambda x: -x['r'])
 with open(os.path.join(HERE, '..', 'data', 'names.js'), 'w', encoding='utf-8') as fh:
@@ -76,4 +95,5 @@ with open(os.path.join(HERE, '..', 'data', 'names.js'), 'w', encoding='utf-8') a
              'Super Prénom / data.gouv.fr (Licence Ouverte 2.0), compléments maison. */\n')
     fh.write('window.NAMES_DECADES=' + json.dumps(DECADES) + ';\n')
     fh.write('window.NAMES=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+print('Sans origine (populaires) :', ', '.join(missing))
 print(len(out), 'prénoms', collections.Counter(x['g'] for x in out), collections.Counter(r for x in out for r in x['rel']))
