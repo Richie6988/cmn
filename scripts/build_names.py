@@ -1,9 +1,12 @@
-"""Construit data/names.js à partir du fichier INSEE des prénoms (nat2021.csv),
+"""Construit data/names.js à partir du fichier national des prénoms (prenoms-AAAA-nat.csv ou nat2021.csv),
 de la base d'origines Super Prénom (Licence Ouverte) et du complément maison.
-Usage : python3 scripts/build_names.py <dossier contenant nat2021.csv, orig.csv, fete.csv>"""
+Usage : python3 scripts/build_names.py <dossier contenant le fichier national, orig.csv, fete.csv>
+Puis python3 scripts/build_hist.py <fichier national> pour l'historique."""
 import csv, collections, json, re, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from key import pkey, strip
+from insee import births
+import glob
 
 D = sys.argv[1].rstrip('/') + '/'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,15 +15,13 @@ DECADES = list(range(1900, 2030, 10))
 tot = collections.Counter(); rec = collections.Counter(); bysex = collections.Counter()
 dec = collections.defaultdict(lambda: [0]*len(DECADES)); year = collections.defaultdict(collections.Counter)
 last = collections.Counter()
-for r in csv.DictReader(open(D+'nat2021.csv', encoding='utf-8'), delimiter=';'):
-    p = r['preusuel']
-    if p.startswith('_') or r['annais'] == 'XXXX' or len(p) < 2: continue
-    y = int(r['annais']); n = int(r['nombre'])
-    tot[p] += n; bysex[(p, r['sexe'])] += n
+B = births(sorted(glob.glob(D + '*nat*.csv'))[-1]); LAST = max(b[2] for b in B)
+for sx, p, y, n in B:
+    sx = str(sx); tot[p] += n; bysex[(p, sx)] += n
     dec[p][(y-1900)//10] += n; year[p][y] += n
-    if y >= 2012: rec[p] += n
-    if y >= 2000: bysex[(p, 'r' + r['sexe'])] += n
-    if y == 2021: last[p] += n
+    if y > LAST - 10: rec[p] += n
+    if y >= 2000: bysex[(p, 'r' + sx)] += n
+    if y == LAST: last[p] += n
 
 orig = {}; exact = {}
 def add(k, o, m, root, d=orig):
@@ -90,7 +91,7 @@ for p in tot:
 
 out.sort(key=lambda x: -x['r'])
 with open(os.path.join(HERE, '..', 'data', 'names.js'), 'w', encoding='utf-8') as fh:
-    fh.write('/* Généré par scripts/build_names.py — Sources : INSEE Fichier des prénoms (1900-2021), '
+    fh.write(f'/* Généré par scripts/build_names.py — Sources : INSEE Fichier des prénoms (1900-{LAST}), '
              'Super Prénom / data.gouv.fr (Licence Ouverte 2.0), compléments maison. */\n')
     fh.write('window.NAMES=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('Sans origine (populaires) :', ', '.join(missing))
