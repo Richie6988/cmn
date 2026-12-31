@@ -121,7 +121,7 @@ function fixRules(r) {
   return r;
 }
 const newProfile = name => ({ name, likes: [], nopes: [], supers: [] });
-let S = { rules: { ...DEFAULT_RULES }, profiles: { A: newProfile('Parent 1'), B: newProfile('Parent 2') }, active: 'A', duo: false, list: [], elo: {}, surname: '', pool: null, deckMode: 'mix', group: true, sort: 'recent', removed: [], votes: {}, me: '', onb: false, sibs: '', styleOn: true, instOff: false };
+let S = { rules: { ...DEFAULT_RULES }, profiles: { A: newProfile('Parent 1'), B: newProfile('Parent 2') }, active: 'A', duo: false, list: [], elo: {}, surname: '', pool: null, deckMode: 'mix', group: true, sort: 'recent', removed: [], votes: {}, me: '', onb: false, sibs: '', styleOn: true };
 try { const saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('prenomz.v1')); if (saved) S = { ...S, ...saved }; } catch (e) { /* état neuf */ }
 { const A = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
   S.rules = fixRules(S.rules);
@@ -131,7 +131,7 @@ try { const saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem
   if (S.pool && (typeof S.pool !== 'object' || !S.pool.id)) S.pool = null;
   if (S.pool) { S.pool.bets = Array.isArray(S.pool.bets) ? S.pool.bets.filter(b => b && typeof b === 'object') : []; S.pool.cands = A(S.pool.cands); }
   if (S.active !== 'B') S.active = 'A'; if (typeof S.surname !== 'string') S.surname = '';
-  if (typeof S.sibs !== 'string') S.sibs = ''; S.styleOn = S.styleOn !== false; S.instOff = !!S.instOff;
+  if (typeof S.sibs !== 'string') S.sibs = ''; S.styleOn = S.styleOn !== false; delete S.instOff;
   if (!S.profiles || typeof S.profiles !== 'object') S.profiles = {}; }
 if (!Array.isArray(S.removed)) S.removed = []; if (!S.votes || typeof S.votes !== 'object') S.votes = {};
 ['A', 'B'].forEach(k => { const p = S.profiles[k] = { ...newProfile('Parent ' + (k === 'A' ? 1 : 2)), ...(S.profiles && S.profiles[k] || {}) }; ['likes', 'nopes', 'supers'].forEach(f => { if (!Array.isArray(p[f])) p[f] = []; }); });
@@ -690,11 +690,11 @@ function renderDeck() {
   if (!deck) deck = buildDeck();
   const el = $('#deck');
   const top = deck.slice(0, 3).map(findName).filter(Boolean);
-  if (!top.length) { el.innerHTML = `<div class="empty">${MASCOT('w', 'var(--mint)')}<h3>${L('Vous avez tout vu !')}</h3><p>${L('Plus aucun prénom avec ces critères. Assouplissez-les ou départagez votre liste.')}</p><div class="row center"><a class="btn primary" href="#list">${L('Voir ma liste')}</a><button class="btn" data-rules>${L('Mes critères')}</button><button class="btn" data-hist="nopes">${L('Revoir mes non')}</button></div></div>`; $('#swipeSub').textContent = ''; renderDuo(); renderStyle(); renderInstall(); return; }
+  if (!top.length) { el.innerHTML = `<div class="empty">${MASCOT('w', 'var(--mint)')}<h3>${L('Vous avez tout vu !')}</h3><p>${L('Plus aucun prénom avec ces critères. Assouplissez-les ou départagez votre liste.')}</p><div class="row center"><a class="btn primary" href="#list">${L('Voir ma liste')}</a><button class="btn" data-rules>${L('Mes critères')}</button><button class="btn" data-hist="nopes">${L('Revoir mes non')}</button></div></div>`; $('#swipeSub').textContent = ''; renderDuo(); renderStyle(); return; }
   el.innerHTML = top.map((x, i) => scardHTML(x, ['', 'behind', 'behind2'][i])).reverse().join('');
   bindDrag(el.querySelector('.scard:not(.behind):not(.behind2)'));
   $('#swipeSub').innerHTML = (S.duo ? L('Au tour de {0}', `<b>${esc(P().name)}</b>`) + ' · ' : '') + PL(deck.length, '{0} prénom à découvrir', '{0} prénoms à découvrir');
-  renderDuo(); renderStyle(); renderInstall();
+  renderDuo(); renderStyle();
 }
 function bindDrag(card) {
   if (!card) return;
@@ -896,27 +896,8 @@ function renderStyle() {
 $('#styleBox').addEventListener('change', e => { if (e.target.id !== 'styleOn') return; S.styleOn = e.target.checked; save(); reshuffle(); renderDeck(); toast(S.styleOn ? L('La pile suit votre style') : L('La pile revient au hasard')); });
 $('#styleBox').addEventListener('click', e => { if (!e.target.closest('#styleShare')) return; const el = $('#styleBox'); shareLink(baseUrl(), L('Mon style de prénoms : {0} ({1}). Et vous ?', el.dataset.arch, el.dataset.tr), 'Say my name'); });
 
-/* ---------- App installable et hors connexion ---------- */
-let instEvt = null;
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function renderInstall() {
-  const el = $('#installBox'); if (!el) return;
-  const can = !standalone() && !S.instOff && (instEvt || isIOS()) && judgedN(P()) >= 5;
-  el.hidden = !can; if (!can) { el.innerHTML = ''; return; }
-  el.innerHTML = `${MASCOT('', 'var(--mint)')}<div class="in-t"><b>${L('Gardez Say my name sous la main')}</b><p>${instEvt ? L('Installez l’app : une icône sur l’écran d’accueil, et elle marche même sans connexion.') : L('Sur iPhone : touchez Partager, puis « Sur l’écran d’accueil ».')}</p>
-    <div class="row">${instEvt ? `<button class="btn primary sm" id="instGo">${L('Installer')}</button>` : ''}<button class="link" id="instNo">${L('Plus tard')}</button></div></div>`;
-}
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; renderInstall(); });
-window.addEventListener('appinstalled', () => { instEvt = null; S.instOff = true; save(); renderInstall(); });
-$('#installBox').addEventListener('click', async e => {
-  if (e.target.closest('#instNo')) { S.instOff = true; save(); renderInstall(); return; }
-  if (!e.target.closest('#instGo') || !instEvt) return;
-  const ev = instEvt; instEvt = null; ev.prompt(); const r = await ev.userChoice.catch(() => null);
-  if (r && r.outcome === 'accepted') { S.instOff = true; save(); toast(L('Say my name est installée 🎉')); } else instEvt = ev;
-  renderInstall();
-});
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// ancienne version installable : retirer son service worker et son cache s'ils existent encore
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); if (window.caches) caches.keys().then(ks => ks.filter(k => k.startsWith('smn-')).forEach(k => caches.delete(k))).catch(() => {}); } catch (e) { /* bac à sable */ }
 
 /* ---------- Liste & battle ---------- */
 const elo = n => S.elo[n] || 1000;

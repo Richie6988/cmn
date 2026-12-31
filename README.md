@@ -27,10 +27,6 @@ Le sens, l'origine, la fête, la popularité en trois niveaux (populaire, discre
 
 Toutes les données restent dans le navigateur (localStorage). Les liens de partage encodent leur contenu dans l'URL.
 
-## Application installable
-
-Sur téléphone, Say my name s'installe sur l'écran d'accueil (bannière après quelques choix, ou « Sur l'écran d'accueil » sur iPhone) et fonctionne hors connexion : `sw.js` garde en cache la page, les données et les polices, en allant toujours chercher la dernière version quand le réseau est là. Le manifeste est `manifest.webmanifest`, les icônes sont dans `icons/`.
-
 ## Héberger sur GitHub Pages
 
 Settings → Pages → *Deploy from a branch* → choisir la branche et `/ (root)`. Aucun build nécessaire.
