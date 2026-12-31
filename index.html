@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Say my name — le prénom de votre bébé</title>
-<meta name="claude:search" content="Say my name aide à choisir le prénom de bébé, en français ou en anglais : un questionnaire de départ (fille ou garçon, composé, nom de famille, origines, popularité) filtre 2 366 prénoms avec leur sens et leur origine. On swipe ensuite à un ou à deux façon appli de rencontre ; refuser un prénom propose d'écarter d'un coup toute sa famille (Matthieu, Mathieu, Matthew, Mateo…). On départage en tournoi, on invente des prénoms et on fait parier les amis. Style stickers pastel avec une mascotte en bulle de BD.">
-<meta name="description" content="Trouvez le prénom de votre bébé : questionnaire, swipe à deux, battle, prénoms inventés et paris entre amis.">
+<meta name="claude:search" content="Say my name aide à choisir le prénom de bébé, en français ou en anglais : un questionnaire de départ (fille ou garçon, composé, nom de famille, origines, popularité) filtre 2 366 prénoms avec leur sens et leur origine. On swipe ensuite à un ou à deux façon appli de rencontre ; refuser un prénom propose d'écarter d'un coup toute sa famille (Matthieu, Mathieu, Matthew, Mateo…). On départage en tournoi et on invente des prénoms. Style stickers pastel avec une mascotte en bulle de BD.">
+<meta name="description" content="Trouvez le prénom de votre bébé : questionnaire, swipe à deux, battle et prénoms inventés.">
 <meta name="theme-color" content="#FFF8F0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M40 22H60C78 22 88 32 88 49C88 66 78 76 60 76H42L25 90L29 73C19 69 12 61 12 49C12 32 22 22 40 22Z' fill='%23FF9EC0' stroke='%232B1D3F' stroke-width='6' stroke-linejoin='round'/%3E%3Ccircle cx='38' cy='48' r='6' fill='%232B1D3F'/%3E%3Ccircle cx='62' cy='48' r='6' fill='%232B1D3F'/%3E%3C/svg%3E">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -46,8 +49,8 @@
   <!-- SWIPE -->
   <section class="view" id="view-swipe">
     <h1 class="sr-only">Swipe</h1>
+    <div class="mode-row"><nav class="modeseg"><a href="#swipe" data-mode="swipe">Swipe</a><a href="#explore" data-mode="explore">Explorer</a></nav><p class="swipe-sub" id="swipeSub"></p></div>
     <div class="crit" data-crit></div>
-    <p class="swipe-sub" id="swipeSub"></p>
     <div class="deck-wrap">
       <div class="deck" id="deck"></div>
       <div class="deck-actions">
@@ -67,7 +70,9 @@
 
   <!-- EXPLORER -->
   <section class="view" id="view-explore">
-    <div class="view-head"><h1 class="vt">Explorer</h1><p class="sub">Tous les prénoms qui passent vos critères. Touchez-en un pour connaître son histoire.</p></div>
+    <h1 class="sr-only">Explorer</h1>
+    <div class="mode-row"><nav class="modeseg"><a href="#swipe" data-mode="swipe">Swipe</a><a href="#explore" data-mode="explore">Explorer</a></nav></div>
+    <p class="sub ex-sub">Tous les prénoms qui passent vos critères. Touchez-en un pour connaître son histoire.</p>
     <div class="crit" data-crit></div>
     <div class="search">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -76,6 +81,7 @@
     <div class="toolbar">
       <div class="seg" id="sortSeg" role="group" aria-label="Trier"><button data-s="recent">Populaires</button><button data-s="rare">Rares</button><button data-s="az">A → Z</button><button data-s="random">Au hasard</button></div>
       <label class="switch"><input type="checkbox" id="groupToggle" checked><span></span>Regrouper les orthographes</label>
+      <label class="switch"><input type="checkbox" id="seenToggle" checked><span></span>Masquer les déjà vus</label>
     </div>
     <p class="result-count" id="resultCount"></p>
     <div class="grid" id="grid"></div>
@@ -95,6 +101,8 @@
         <button class="btn ghost" data-hist>Revoir mes choix</button>
       </div>
     </div>
+    <form class="add-name" id="addNameForm" autocomplete="off"><label class="sr-only" for="addName">Ajouter un prénom à la main</label><input id="addName" list="allNames" maxlength="30" enterkeyhint="done"><button class="btn primary" type="submit">Ajouter</button></form>
+    <datalist id="allNames"></datalist>
     <div class="duo-list" id="duoListBox" hidden></div>
     <div id="battleArea"></div>
     <div id="shortlist"></div>
@@ -139,11 +147,6 @@
     </div>
   </section>
 
-  <!-- PARIS -->
-  <section class="view" id="view-bets">
-    <div class="view-head"><h1 class="vt">Les paris</h1><p class="sub">Vos proches devinent le prénom, la date et le poids. Le grand jour, révélation et classement.</p></div>
-    <div id="betsArea"></div>
-  </section>
 
   <!-- PAGE PARTAGÉE -->
   <section class="view" id="view-shared"></section>

@@ -8,6 +8,9 @@ Usage : python3 scripts/build_hist.py chemin/vers/le/fichier/national.csv
 Par prénom : "sommet|premiere_annee|pct_filles|annee_mediane|meilleur_rang|annee_du_meilleur_rang|rang_derniere_annee|forme"
 forme = périodes de 5 ans depuis 1900 (la dernière peut être plus courte), bébés par an ramenés de 0 à 61
 et codés sur un caractère [0-9a-zA-Z] ; sommet = bébés par an de la période la plus haute.
+
+Détail année par année, chargé seulement à l'ouverture des stats : data/y/<prénom en hexadécimal UTF-8>.json
+{"y": première année, "n": [bébés par an jusqu'à la dernière année], "r": [rang parmi les filles ou les garçons, 0 = aucun]}
 """
 import collections, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,7 +40,7 @@ for (s, y), c in cohort.items():
         if n != prev: rk, prev = i + 1, n
         if p in want: rank[(s, y, p)] = rk
 
-out, miss = {}, []
+out, miss, years = {}, [], {}
 for P, x in want.items():
     x['k'] = pkey(x['n'])
     ys = year.get(P)
@@ -54,6 +57,8 @@ for P, x in want.items():
         if cum * 2 >= total: median = y; break
     g, f = sex[P]; s = 2 if f >= g else 1
     best = min(((rank[(s, y, P)], y) for y in ys if (s, y, P) in rank), default=(0, 0))
+    yrs = range(min(ys), LAST + 1)
+    years[x['n']] = {'y': min(ys), 'n': [ys[y] for y in yrs], 'r': [rank.get((s, y, P), 0) for y in yrs]}
     out[x['n']] = '|'.join(map(str, [round(peak), min(ys), round(100 * f / (f + g)), median, best[0], best[1], rank.get((s, LAST, P), 0),
                                       ''.join(A62[round(v / peak * 61)] for v in bins)]))
 
@@ -65,4 +70,8 @@ with open(NJS, 'w', encoding='utf-8') as fh:
 with open(os.path.join(HERE, '..', 'data', 'hist.js'), 'w', encoding='utf-8') as fh:
     fh.write(f'/* Généré par scripts/build_hist.py : naissances par période de 5 ans, de 1900 à {LAST}. */\n')
     fh.write(f'window.HIST_Y={LAST};\nwindow.HIST=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+YD = os.path.join(HERE, '..', 'data', 'y'); os.makedirs(YD, exist_ok=True)
+for n, d in years.items():
+    path = os.path.join(YD, n.encode('utf-8').hex() + '.json'); txt = json.dumps(d, separators=(',', ':'))
+    if not os.path.exists(path) or open(path, encoding='utf-8').read() != txt: open(path, 'w', encoding='utf-8').write(txt)
 print(len(out), 'prénoms jusqu’en', LAST, '·', len(miss), 'absents du fichier :', ', '.join(miss[:20]))
