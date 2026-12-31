@@ -1272,6 +1272,18 @@ function prepLab() {
   const gs = S.rules.gs; if (gs.includes('F') !== gs.includes('M')) $('#genG').value = gs.includes('F') ? 'F' : 'M'; else if (gs === 'X') $('#genG').value = 'X';
   $('#phList').innerHTML = N.slice(0, 600).map(x => `<option value="${esc(x.n)}">`).join('');
   if (S.list.length && !$('#phName').value) $('#phName').value = S.list[0];
+  ['#genG', '#genStyle', '#genLen', '#phTone'].forEach(s => chipify($(s)));
+  ['#genG', '#genStyle', '#genLen'].forEach(s => $(s).addEventListener('change', () => { if ($('#genOut .gen-chip')) $('#genBtn').click(); }));
+  $('#phTone').addEventListener('change', () => { if ($('#phOut').textContent.trim()) $('#phBtn').click(); });
+}
+function chipify(sel) { // liste déroulante → pastilles, plus jolies et plus rapides au doigt ; la <select> cachée garde la valeur
+  const lab = sel.closest('label'), name = lab.firstChild.textContent.trim(), box = document.createElement('div');
+  box.className = 'lab-f';
+  box.innerHTML = `<span class="lab-l">${esc(name)}</span><div class="chips${sel.options.length <= 3 ? ' seg' : ''}" role="group" aria-label="${esc(name)}">${[...sel.options].map(o => `<button type="button" class="chip" data-v="${esc(o.value)}">${esc(o.textContent).replace(/\s*\(([^)]+)\)$/, ' <small>$1</small>')}</button>`).join('')}</div>`;
+  sel.hidden = true; lab.replaceWith(box); box.appendChild(sel);
+  const sync = () => box.querySelectorAll('.chip').forEach(b => { const on = b.dataset.v === sel.value; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  box.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b || b.dataset.v === sel.value) return; sel.value = b.dataset.v; sync(); sel.dispatchEvent(new Event('change')); });
+  sync();
 }
 const allStrip = new Set(N.map(x => letters(x.n)));
 const allArr = [...allStrip];

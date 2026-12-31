@@ -662,3 +662,15 @@ body.wiz .lt{border-color:var(--line)}
 .range2 input::-moz-range-thumb{pointer-events:auto;width:24px;height:24px;border-radius:50%;background:var(--card);border:3px solid var(--line);box-shadow:2px 2px 0 var(--sh);cursor:grab}
 .range2.lo-top input[data-in="minLen"]{z-index:2}
 .range-ends{display:flex;justify-content:space-between;margin:2px 6px 0;font-size:.8rem;font-weight:800;color:var(--muted)}
+/* Labo : pastilles à la place des listes déroulantes */
+.form-row.lab-fields{grid-template-columns:1fr;gap:14px}
+.lab-f{display:flex;flex-direction:column;gap:6px}
+.lab-l{font-weight:800;font-size:.92rem}
+.lab-f .chips{margin:0;gap:7px}
+.lab-f .chip{min-height:38px;padding:5px 12px;font-size:.86rem}
+.lab-f .chips{gap:6px}
+.lab-f .chip.on{box-shadow:2px 2px 0 var(--sh)}
+.lab-fields .short input{max-width:190px}
+.lab-f .chips.seg{display:grid;grid-template-columns:repeat(3,1fr)}
+.lab-f .seg .chip{text-align:center;justify-content:center;padding:5px 6px;line-height:1.15}
+.lab-f .chip small{display:block;font-size:.74rem;font-weight:700;opacity:.75}

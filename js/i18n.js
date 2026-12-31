@@ -632,6 +632,7 @@ window.I18N = {
     ", orthographes voisines comprises":", similar spellings included",
     "Toutes les longueurs":"Any length",
     "Longueur et lettres ?":"Length and letters?",
-    "Facultatif. Réglez la longueur, écartez des lettres.":"Optional. Set the length, rule out letters."
+    "Facultatif. Réglez la longueur, écartez des lettres.":"Optional. Set the length, rule out letters.",
+    "Les deux":"Both"
   },
 };

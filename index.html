@@ -115,13 +115,11 @@
       <div class="card-soft">
         <h3>Inventer un prénom</h3>
         <p class="muted">Le générateur apprend la musique des prénoms d'une origine et compose des prénoms qui n'existent nulle part.</p>
-        <div class="form-row">
-          <label>Pour<select id="genG"><option value="F">une fille</option><option value="M">un garçon</option><option value="X">les deux</option></select></label>
+        <div class="form-row lab-fields">
+          <label>Pour<select id="genG"><option value="F">Fille</option><option value="M">Garçon</option><option value="X">Les deux</option></select></label>
           <label>Inspiration<select id="genStyle"></select></label>
-        </div>
-        <div class="form-row">
-          <label>Commence par<input id="genStart" maxlength="3" placeholder="ex : Al"></label>
           <label>Longueur<select id="genLen"><option value="short">Courte (3-5)</option><option value="mid" selected>Moyenne (5-7)</option><option value="long">Longue (7-10)</option></select></label>
+          <label class="short">Commence par<input id="genStart" maxlength="3" placeholder="ex : Al"></label>
         </div>
         <button class="btn primary wide" id="genBtn">Inventer 12 prénoms</button>
         <div class="gen-out" id="genOut" aria-live="polite"></div>
@@ -129,7 +127,7 @@
       <div class="card-soft">
         <h3>Une phrase avec le prénom</h3>
         <p class="muted">Faire-part, toast, acrostiche, horoscope… à partir du prénom et de son sens.</p>
-        <div class="form-row">
+        <div class="form-row lab-fields">
           <label>Prénom<input id="phName" maxlength="40" list="phList" placeholder="ex : Gabriel"><datalist id="phList"></datalist></label>
           <label>Ton<select id="phTone">
             <option value="fairepart">Faire-part de naissance</option>
