@@ -108,7 +108,7 @@ const findName = s => byName.get(s) || byStrip.get(strip(String(s).trim()));
 
 /* ---------- État ---------- */
 const KEY = 'saymyname.v1';
-const DEFAULT_RULES = { gs: '', banLetters: '', banEnd: '', mustStart: '', noCompound: false, exFam: [], exRel: [], minLen: 0, maxLen: 0, pop: 'all', sameInitial: false, rhyme: false, sibInitial: false, sibEnd: false };
+const DEFAULT_RULES = { gs: '', banLetters: '', banStart: '', banEnd: '', mustStart: '', noCompound: false, exFam: [], exRel: [], minLen: 0, maxLen: 0, pop: 'all', sameInitial: false, rhyme: false, sibInitial: false, sibEnd: false };
 function fixRules(r) {
   const raw = r && typeof r === 'object' ? r : {};
   r = { ...DEFAULT_RULES, ...raw };
@@ -116,8 +116,8 @@ function fixRules(r) {
   r.gs = ['F', 'M', 'X'].filter(k => r.gs.includes(k)).join(''); if (r.gs.length === 3) r.gs = ''; delete r.g;
   const A = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
   r.exFam = A(r.exFam).filter(k => FAMS.some(f => f[0] === k)); r.exRel = A(r.exRel).filter(k => k in REL);
-  ['banLetters', 'banEnd', 'mustStart'].forEach(k => { r[k] = typeof r[k] === 'string' ? r[k].slice(0, 40) : ''; });
-  ['minLen', 'maxLen'].forEach(k => { r[k] = Math.max(0, Math.min(12, +r[k] || 0)); });
+  ['banLetters', 'banStart', 'banEnd', 'mustStart'].forEach(k => { r[k] = typeof r[k] === 'string' ? r[k].slice(0, 80) : ''; });
+  ['minLen', 'maxLen'].forEach(k => { r[k] = Math.max(0, Math.min(15, +r[k] || 0)); });
   ['noCompound', 'sameInitial', 'rhyme', 'sibInitial', 'sibEnd'].forEach(k => { r[k] = !!r[k]; });
   if (!['all', 'top', 'notop', 'rare'].includes(r.pop)) r.pop = 'all';
   delete r.exOrigins; delete r.onlyOrigins;
@@ -175,18 +175,42 @@ function toast(msg, action, fn) {
   t.classList.toggle('long', msg.length > 60); t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), action ? 5000 : Math.max(2600, msg.length * 50));
 }
 const fmtDate = (d, opt) => d ? new Date(d + 'T12:00:00').toLocaleDateString(LOC, opt) : '';
-function say(...texts) {
+/* Prononciation : fichier audio du prénom (lisible partout, Brave compris), sinon synthèse vocale du navigateur, et inversement */
+const clip = n => 'audio/' + [...new TextEncoder().encode(n)].map(b => b.toString(16).padStart(2, '0')).join('') + '.mp3';
+let AU = null, ttsDead = false;
+const noSound = () => toast(L('Pas de son ? Vérifiez le volume et le mode silencieux.'));
+function playClips(names, fail) {
+  const q = names.filter(n => byName.has(n));
+  if (!q.length || typeof Audio === 'undefined') return fail();
+  if (!AU) AU = new Audio();
+  let i = 0, failed = false;
+  const bad = () => { if (!failed) { failed = true; fail(); } };
+  const next = () => { if (i >= q.length) return; AU.src = clip(q[i++]); const p = AU.play(); if (p && p.catch) p.catch(e => { if (e.name !== 'AbortError') bad(); }); };
+  AU.onended = () => setTimeout(next, 300);
+  AU.onerror = bad;
+  next();
+}
+function speak(texts, fail) {
   const ss = window.speechSynthesis;
-  if (!ss || typeof SpeechSynthesisUtterance === 'undefined') return toast(L("La synthèse vocale n'est pas disponible sur ce navigateur"));
+  if (ttsDead || !ss || typeof SpeechSynthesisUtterance === 'undefined') return fail();
   const vs = ss.getVoices(), lc = s => s.toLowerCase().replace('_', '-');
   const v = vs.find(v => lc(v.lang) === lc(LOC)) || vs.find(v => lc(v.lang).startsWith(LANG));
   let started = false;
-  const go = () => texts.forEach(t => { const u = new SpeechSynthesisUtterance(t); u.lang = LOC; u.rate = .9; if (v) u.voice = v; u.onstart = () => { started = true; }; ss.speak(u); });
+  const go = () => texts.forEach(t => { const u = new SpeechSynthesisUtterance(t); u.lang = LOC; u.rate = .9; try { if (v) u.voice = v; } catch (e) {} u.onstart = () => { started = true; }; ss.speak(u); });
   if (ss.speaking || ss.pending) { ss.cancel(); setTimeout(go, 150); } else go(); // Android ignore un speak() collé à cancel()
   if (ss.paused) ss.resume();
-  setTimeout(() => { if (!started && !ss.speaking) toast(L('Pas de son ? Vérifiez le volume et le mode silencieux, ou essayez avec Chrome.')); }, 2000);
+  // Brave et certains Android acceptent speak() sans jamais parler : on bascule sur l'audio
+  setTimeout(() => { if (!started) { ttsDead = true; ss.cancel(); fail(); } }, 1800);
 }
-if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+// names : prénoms de la base à lire en fichier audio ; sentence : le texte dit plus que les prénoms
+function say(texts, names = [], sentence = false) {
+  texts = [].concat(texts);
+  if (AU) AU.pause();
+  if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel();
+  if (names.length && !sentence && !S.surname.trim()) playClips(names, () => speak(texts, noSound));
+  else speak(texts, () => playClips(names, noSound));
+}
+const sayName = n => say(fullName(n), [n]);
 function askName() {
   const p = P();
   if (/^Parent [12]$/.test(p.name)) {
@@ -212,6 +236,7 @@ function passRules(x, r = S.rules) {
   if (r.gs && !r.gs.includes(x.g)) return false;
   const L = letters(x.n);
   if (r.banLetters) { for (const ch of letters(r.banLetters)) if (L.includes(ch)) return false; }
+  if (r.banStart) { for (const e of parseList(r.banStart)) if (L.startsWith(e)) return false; }
   if (r.banEnd) { for (const e of parseList(r.banEnd)) if (L.endsWith(e)) return false; }
   if (r.mustStart) { const st = parseList(r.mustStart); if (st.length && !st.some(e => L.startsWith(e))) return false; }
   if (r.noCompound && x.c) return false;
@@ -237,7 +262,7 @@ function passRules(x, r = S.rules) {
 }
 function activeRuleCount() {
   const r = S.rules; let c = 0;
-  ['banLetters', 'banEnd', 'mustStart'].forEach(k => r[k] && c++);
+  ['banLetters', 'banStart', 'banEnd', 'mustStart'].forEach(k => r[k] && c++);
   if (r.gs) c++; if (r.noCompound) c++; c += r.exFam.length ? 1 : 0; c += r.exRel.length ? 1 : 0;
   if (r.minLen || r.maxLen) c++; if (r.pop !== 'all') c++; if (r.sameInitial) c++; if (r.rhyme) c++;
   if (SIB.length) c++; if (r.sibInitial) c++; if (r.sibEnd) c++;
@@ -445,12 +470,7 @@ function renderProfileBtn() {
 $('#profileBtn').addEventListener('click', () => { if (S.duoMode !== 'local') return openDuo(); S.active = S.active === 'A' ? 'B' : 'A'; save(); renderProfileBtn(); toast(L("C'est au tour de {0} 👋", P().name)); deck = null; hideKin(); if (currentView() === 'swipe') renderDeck(); renderDuo(); });
 
 /* ---------- Découvrir ---------- */
-const QUICK = [
-  [L('Pas de « a »'), () => letters(S.rules.banLetters).includes('a'), () => { S.rules.banLetters = letters(S.rules.banLetters).includes('a') ? S.rules.banLetters.replace(/[aàâä]/gi, '') : S.rules.banLetters + 'a'; }],
-  [L('Pas de finale en -a'), () => parseList(S.rules.banEnd).includes('a'), () => { const l = parseList(S.rules.banEnd); S.rules.banEnd = (l.includes('a') ? l.filter(x => x !== 'a') : [...l, 'a']).join(', '); }],
-  [L('Court (5 lettres max)'), () => S.rules.maxLen === 5, () => { S.rules.maxLen = S.rules.maxLen === 5 ? 0 : 5; if (S.rules.maxLen && S.rules.minLen > 5) S.rules.minLen = 0; }],
-  [L('Long (7 lettres et +)'), () => S.rules.minLen === 7, () => { S.rules.minLen = S.rules.minLen === 7 ? 0 : 7; if (S.rules.minLen && S.rules.maxLen && S.rules.maxLen < 7) S.rules.maxLen = 0; }],
-];
+const ABC = 'abcdefghijklmnopqrstuvwxyz'.split('');
 let results = [], shown = 0, randomOrder = null;
 const PAGE = 60;
 function computeResults() {
@@ -549,8 +569,8 @@ function openDetail(name) {
   const hb = $('#dHeart'), setH = () => { hb.classList.toggle('on', inList(x.n)); hb.innerHTML = `${ICON.heart}<span>${inList(x.n) ? L('Dans ma liste') : L('Ajouter à ma liste')}</span>`; };
   if (sharedCtx && sharedCtx.names.includes(x.n)) { hb.innerHTML = `${ICON.heart}<span>${L('Je vote pour {0}', esc(x.n))}</span>`; hb.onclick = () => castVote(x.n); }
   else { setH(); hb.onclick = () => { toggleList(x.n); setH(); syncHearts(); }; }
-  $('#dSay').onclick = () => say(fullName(x.n));
-  if (sb) $('#dSib').onclick = () => say(sb.line);
+  $('#dSay').onclick = () => sayName(x.n);
+  if (sb) $('#dSib').onclick = () => say(sb.line, [...SIB.map(s => s.n), x.n], true);
   $('#dPhrase').onclick = () => { closeModal(); location.hash = 'lab'; setTimeout(() => { $('#phName').value = x.n; genPhrase(); }, 50); };
   $('#dShare').onclick = () => askName() && shareLink(baseUrl() + '?list=' + enc({ t: L('Coup de cœur'), n: [x.n], by: P().name }), L("{0} : {1} ({2}). Qu'en pensez-vous ?", x.n, Q(mean(x)), ori(x.o)), x.n);
 }
@@ -606,8 +626,13 @@ function stepBody(id) {
     <h3 class="sub-q">${L('Éviter une connotation religieuse ?')}</h3><p class="muted" style="color:inherit;opacity:.8;margin:0">${L("Indicatif, d'après l'étymologie et le calendrier des saints.")}</p>
     <div class="chips">${Object.entries(REL).map(([k, l]) => chipB('neg', r.exRel.includes(k), `data-rel="${k}"`, l)).join('')}</div>`;
   if (id === 'pp') return `<div class="opts">${POPS.map(([v, t, sub, lv]) => optB(`data-k="pop" data-v="${v}"`, r.pop === v, t, sub, lv ? meter(lv) : '')).join('')}</div>`;
-  if (id === 'mn') return `<div class="chips big">${QUICK.map((q, i) => chipB('neg', q[1](), `data-q="${i}"`, q[0])).join('')}</div>
-    <div class="form-row"><label>${L('Lettres interdites')}<input data-in="banLetters" value="${esc(r.banLetters)}" placeholder="${L('ex : y, k')}" maxlength="20"></label><label>${L('Doit commencer par')}<input data-in="mustStart" value="${esc(r.mustStart)}" placeholder="${L('ex : l, m')}" maxlength="20"></label></div>`;
+  if (id === 'mn') {
+    const grid = (k, attr, label) => { const on = new Set(parseList(r[k])); return `<div class="lgrid-w"><h4>${label}${on.size ? ` <small>${[...on].map(c => c.toUpperCase()).join(', ')}</small>` : ''}</h4><div class="lgrid" role="group" aria-label="${label}">${ABC.map(c => `<button class="lt ${on.has(c) ? 'on' : ''}" aria-pressed="${on.has(c)}" ${attr}="${c}">${c.toUpperCase()}</button>`).join('')}</div></div>`; };
+    const sel = (k, label) => `<label>${label}<select data-in="${k}">${[0, ...Array.from({ length: 13 }, (_, i) => i + 3)].map(n => `<option value="${n}" ${+r[k] === n ? 'selected' : ''}>${n || L('libre')}</option>`).join('')}</select></label>`;
+    return `<div class="lgrid-w"><h4>${L('Nombre de lettres')}</h4><div class="form-row len-row">${sel('minLen', L('Au moins'))}${sel('maxLen', L('Au plus'))}</div></div>
+    ${grid('banStart', 'data-ls', L('Ne commence pas par'))}${grid('banEnd', 'data-le', L('Ne finit pas par'))}
+    <div class="form-row"><label>${L('Lettres interdites partout')}<input data-in="banLetters" value="${esc(r.banLetters)}" placeholder="${L('ex : y, k')}" maxlength="20"></label>${r.mustStart ? `<label>${L('Doit commencer par')}<input data-in="mustStart" value="${esc(r.mustStart)}" maxlength="20"></label>` : ''}</div>`;
+  }
   if (id === 'duo') {
     const nm = k => /^Parent [12]$/.test(S.profiles[k].name) ? '' : esc(S.profiles[k].name);
     return `<div class="opts">${optB('data-duo="0"', !S.duo, L('Seul·e'), L('Je fais ma sélection'), MASCOT('', 'var(--butter)'))}${optB('data-duo="1"', S.duo, L('À deux'), L('On swipe chacun, on garde les matchs'), MASCOT('w', 'var(--mint)'))}</div>
@@ -619,21 +644,21 @@ function stepBody(id) {
 // un même gestionnaire pour le questionnaire et le tiroir
 const attrSel = b => 'button' + Object.entries(b.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v)}"]`).join('');
 function onCtl(e) {
-  const b = e.target.closest('button[data-k],button[data-gs],button[data-fam],button[data-rel],button[data-t],button[data-q],button[data-duo],button[data-dm]'); if (!b) return;
+  const b = e.target.closest('button[data-ls],button[data-le],button[data-k],button[data-gs],button[data-fam],button[data-rel],button[data-t],button[data-q],button[data-duo],button[data-dm]'); if (!b) return;
   const r = S.rules, d = b.dataset;
   if (d.k) r[d.k] = d.k === 'noCompound' ? !!d.v : d.v;
+  else if (d.ls || d.le) { const k = d.ls ? 'banStart' : 'banEnd', c = d.ls || d.le, l = parseList(r[k]); r[k] = (l.includes(c) ? l.filter(x => x !== c) : [...l, c]).join(', '); }
   else if (d.gs) { const s = ['F', 'M', 'X'].filter(k => k === d.gs ? !r.gs.includes(k) : r.gs.includes(k)).join(''); r.gs = d.gs === 'all' || s.length === 3 ? '' : s; }
   else if (d.dm) { S.duoMode = d.dm; renderProfileBtn(); }
   else if (d.fam) { r.exFam = toggleIn(r.exFam, d.fam); if (r.exFam.length === FAMS.length) { r.exFam = r.exFam.filter(k => k !== d.fam); return toast(L('Gardez au moins une origine')); } }
   else if (d.rel) r.exRel = toggleIn(r.exRel, d.rel);
   else if (d.t) r[d.t] = !r[d.t];
-  else if (d.q) QUICK[d.q][2]();
   else if (d.duo) { S.duo = d.duo === '1'; deck = null; renderProfileBtn(); }
   const sec = b.closest('[data-step]'), sel = attrSel(b);
   sec.innerHTML = stepBody(sec.dataset.step);
   const nb = sec.querySelector(sel); if (nb) nb.focus({ preventScroll: true });
   if (sec.dataset.step === 'g') $$('[data-step="or"]').forEach(o => { o.innerHTML = stepBody('or'); });
-  rulesChanged();
+  rulesChanged(); if (sec.closest('#wizBody')) nextLabel();
   if (sec.closest('#wizBody') && STEPS[wizI] && (STEPS[wizI].auto && (d.k || d.duo === '0') || d.gs === 'all')) { clearTimeout(autoT); autoT = setTimeout(() => { wizI++; renderWiz(); }, 380); }
 }
 function onIn(e) {
@@ -641,6 +666,7 @@ function onIn(e) {
   if (k === 'surname') { S.surname = t.value.slice(0, 40); hCache.clear(); }
   else if (k === 'sibs') { S.sibs = t.value.slice(0, 80); parseSibs(); }
   else if (k === 'nameA' || k === 'nameB') { const id = k.slice(-1); S.profiles[id].name = t.value.trim().slice(0, 30) || 'Parent ' + (id === 'A' ? 1 : 2); renderProfileBtn(); }
+  else if (k === 'minLen' || k === 'maxLen') S.rules[k] = +t.value || 0;
   else S.rules[k] = t.value;
   rulesChanged(false); nextLabel();
 }
@@ -649,7 +675,7 @@ function onIn(e) {
 let wizI = 0, autoT;
 function nextLabel() {
   const st = STEPS[wizI]; if (!st) return;
-  const empty = (st.id === 'sn' && !S.surname.trim()) || (st.id === 'sib' && !S.sibs.trim()) || (st.id === 'mn' && !QUICK.some(q => q[1]()) && !S.rules.banLetters.trim() && !S.rules.mustStart.trim());
+  const empty = (st.id === 'sn' && !S.surname.trim()) || (st.id === 'sib' && !S.sibs.trim()) || (st.id === 'mn' && !S.rules.minLen && !S.rules.maxLen && !S.rules.banLetters.trim() && !S.rules.banStart.trim() && !S.rules.banEnd.trim() && !S.rules.mustStart.trim());
   $('#wizNext').textContent = wizI === STEPS.length - 1 ? L('Voir mes prénoms') : empty ? L('Passer') : L('Suivant');
 }
 function doneHTML() {
@@ -698,8 +724,11 @@ function critItems() {
   if (r.exFam.length) it.push(PL(FAMS.length - r.exFam.length, '{0} origine sur {1}', '{0} origines sur {1}', FAMS.length));
   if (r.exRel.length) it.push(r.exRel.length === Object.keys(REL).length ? L('Sans connotation religieuse') : PL(r.exRel.length, '{0} connotation évitée', '{0} connotations évitées'));
   if (r.pop !== 'all') it.push({ top: L('Top 100'), notop: L('Hors top 100'), rare: L('Rares') }[r.pop]);
-  QUICK.forEach(q => { if (q[1]()) it.push(q[0]); });
-  const other = [...new Set(letters(r.banLetters).replace(/a/g, ''))]; if (other.length) it.push(L('Sans {0}', other.join(', ')));
+  const mn = r.maxLen ? Math.min(r.minLen, r.maxLen) : r.minLen, mx = r.maxLen ? Math.max(r.minLen, r.maxLen) : 0;
+  if (mn || mx) it.push(mn && mx ? (mn === mx ? L('{0} lettres', mn) : L('{0} à {1} lettres', mn, mx)) : mn ? L('{0} lettres et +', mn) : L('{0} lettres max', mx));
+  const bl = [...new Set(letters(r.banLetters))]; if (bl.length) it.push(L('Sans {0}', bl.join(', ')));
+  if (r.banStart.trim()) it.push(L('Ne commence pas par {0}', parseList(r.banStart).map(c => c.toUpperCase()).join(', ')));
+  if (r.banEnd.trim()) it.push(L('Ne finit pas par {0}', parseList(r.banEnd).map(c => '-' + c).join(', ')));
   if (r.mustStart.trim()) it.push(L('Commence par {0}', parseList(r.mustStart).join(', ')));
   if (S.surname.trim()) it.push('… ' + S.surname.trim());
   if (SIB.length) it.push(L('Fratrie : {0}', SIB.map(s => s.n).join(', ')));
@@ -910,7 +939,7 @@ $('#likeBtn').addEventListener('click', () => decide('like'));
 $('#nopeBtn').addEventListener('click', () => decide('nope'));
 $('#superBtn').addEventListener('click', () => decide('super'));
 $('#undoBtn').addEventListener('click', undo);
-$('#sayBtn').addEventListener('click', () => deck && deck[0] && say(fullName(deck[0])));
+$('#sayBtn').addEventListener('click', () => deck && deck[0] && sayName(deck[0]));
 document.addEventListener('keydown', e => {
   if (currentView() !== 'swipe' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || $('#modal').classList.contains('on')) return;
   const k = { ArrowRight: 'like', ArrowLeft: 'nope', ArrowUp: 'super' }[e.key];
@@ -1062,7 +1091,7 @@ function renderList() {
 $('#shortlist').addEventListener('click', e => {
   const t = e.target.closest('[data-rm],[data-say],[data-open-d]'); if (!t) return;
   if (t.dataset.rm) { removeFromList(t.dataset.rm); }
-  else if (t.dataset.say) say(fullName(t.dataset.say));
+  else if (t.dataset.say) sayName(t.dataset.say);
   else if (findName(t.dataset.openD)) openDetail(t.dataset.openD);
 });
 let B = null;
@@ -1084,7 +1113,7 @@ function renderBattle() {
       const w = B.next[0], x = findName(w);
       a.innerHTML = `<div class="battle champion">${MASCOT('ws', 'var(--butter)')}<div><span class="round-lbl">${L('Grand·e gagnant·e')}</span></div><div class="nm">${esc(w)}</div><p class="sub" style="margin:6px auto 16px">${x ? Q(esc(mean(x))) : ''}</p>
         <div class="row center"><button class="btn primary" id="bAgain">${L('Rejouer')}</button><button class="btn soft" id="bSay">${ICON.say}<span>${esc(fullName(w))}</span></button><button class="btn" id="bShare">${L('Partager le vainqueur')}</button></div></div>`;
-      confetti(); $('#bAgain').onclick = startBattle; $('#bSay').onclick = () => say(fullName(w));
+      confetti(); $('#bAgain').onclick = startBattle; $('#bSay').onclick = () => sayName(w);
       $('#bShare').onclick = () => shareLink(baseUrl() + '?list=' + enc({ t: L('Vainqueur de notre battle'), n: [w, ...S.list.filter(n => n !== w)], by: P().name }), L('🏆 {0} remporte notre battle de prénoms !', w), L('Battle de prénoms'));
       return;
     }
@@ -1097,7 +1126,7 @@ function renderBattle() {
     <div class="row center"><button class="btn sm" id="bListen">${ICON.say}<span>${L('Écouter les deux')}</span></button><button class="btn ghost sm" id="bStop">${L('Arrêter')}</button></div>
     <div class="progress"><i style="width:${(B.done / B.total) * 100}%"></i></div></div>`;
   $$('[data-win]', a).forEach(b => b.onclick = () => duel(b.dataset.win, b.dataset.win === l ? r : l));
-  $('#bListen').onclick = () => say(fullName(l), L('ou bien, ') + fullName(r));
+  $('#bListen').onclick = () => say([fullName(l), L('ou bien, ') + fullName(r)], [l, r]);
   $('#bStop').onclick = () => { B = null; renderBattle(); };
   const ff = $('.fighter', a); if (ff) ff.focus({ preventScroll: true });
 }
@@ -1196,7 +1225,7 @@ $('#genBtn').addEventListener('click', () => {
   $('#genOut').innerHTML = r.length ? r.map(x => `<button class="gen-chip ${inList(x.n) ? 'on' : ''}" data-gen="${esc(x.n)}"><b>${esc(x.n)}</b><small>${esc(x.insp)}</small></button>`).join('') + `<p class="muted">${L("Touchez un prénom pour l'écouter et l'ajouter à votre liste. Aucun ne figure parmi nos {0} prénoms.", fmt(N.length))}</p>`
     : `<p class="muted">${L('Aucun prénom trouvé avec ces contraintes (et vos règles). Essayez un autre début ou une autre longueur.')}</p>`;
 });
-$('#genOut').addEventListener('click', e => { const b = e.target.closest('[data-gen]'); if (!b) return; toggleList(b.dataset.gen); b.classList.toggle('on', inList(b.dataset.gen)); say(fullName(b.dataset.gen)); });
+$('#genOut').addEventListener('click', e => { const b = e.target.closest('[data-gen]'); if (!b) return; toggleList(b.dataset.gen); b.classList.toggle('on', inList(b.dataset.gen)); sayName(b.dataset.gen); });
 
 /* ---------- Labo : générateur de phrases ---------- */
 // Adjectifs [masculin, féminin] pour l'acrostiche

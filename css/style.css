@@ -603,3 +603,15 @@ span.chip{cursor:default}
 @media (max-width:420px){.duo-sheet{padding:0 16px 8px}}
 @media (max-width:400px){.top-actions:has(#profileBtn:not([hidden])) ~ *, .topbar:has(#profileBtn:not([hidden])) .brand-name{font-size:1.02rem}.topbar:has(#profileBtn:not([hidden])) .brand .masc{width:30px;height:30px}#profileBtn .dot.duo2{margin-left:-12px}}
 @media (max-width:340px){.topbar:has(#profileBtn:not([hidden])) .brand-name{display:none}}
+/* Petites manies : grilles de lettres */
+.lgrid-w{margin:16px 0 4px}
+.lgrid-w h4{margin:0 0 8px;font-size:.95rem}
+.lgrid-w h4 small{color:inherit;opacity:.7;font-weight:900;margin-left:4px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px}
+.lt{height:36px;border-radius:11px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 .95rem var(--sans);cursor:pointer;padding:0}
+.lt:hover{background:var(--soft)}
+.lt.on{background:var(--hot);color:var(--on);text-decoration:line-through;text-decoration-thickness:2px}
+body.wiz .lt{border-color:var(--line)}
+.len-row{margin:0}
+.len-row select{font-weight:800}
+@media (max-width:760px){.len-row{grid-template-columns:1fr 1fr}}

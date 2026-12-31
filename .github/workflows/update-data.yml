@@ -1,5 +1,6 @@
 # Vérifie chaque lundi si l'INSEE a publié une nouvelle année de naissances.
-# Si oui : met à jour data/hist.js et data/names.js, commite sur main et relance GitHub Pages.
+# Si oui : ajoute les nouveaux prénoms documentés (aucun n'est jamais retiré) et leur prononciation, met à jour les naissances,
+# commite sur main, relance GitHub Pages et ouvre un ticket « Prénoms à documenter » s'il en manque.
 # Aucune nouvelle version du code : l'app charge ces fichiers à l'ouverture.
 name: Mise à jour des données
 
@@ -7,10 +8,16 @@ on:
   schedule:
     - cron: '23 5 * * 1'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Tout recalculer même sans nouvelle année (après avoir complété scripts/supplement.txt)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
   pages: write
+  issues: write
 
 jobs:
   update:
@@ -21,16 +28,31 @@ jobs:
         with:
           python-version: '3.12'
       - name: Télécharger et préparer les données
-        run: python3 scripts/update_data.py
+        run: python3 scripts/update_data.py ${{ inputs.force && '--force' || '' }}
+      - name: Prononciation des prénoms ajoutés
+        run: |
+          python3 scripts/build_audio.py --check && exit 0
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q piper-tts
+          python3 scripts/build_audio.py
       - name: Enregistrer et redéployer si nouvelle année
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- data/; then echo "Rien de neuf"; exit 0; fi
+          if [ -z "$(git status --porcelain -- data audio)" ]; then echo "Rien de neuf"; exit 0; fi
           y=$(grep -o 'HIST_Y=[0-9]*' data/hist.js | cut -d= -f2)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
+          git add data/ audio/
           git commit -m "Données : naissances jusqu'en $y"
           git push
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages se redéploiera au prochain push"
+      - name: Signaler les prénoms à documenter
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f="$RUNNER_TEMP/prenoms-a-documenter.md"
+          [ -s "$f" ] || { echo "Tout est documenté"; exit 0; }
+          n=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" --jq '[.[] | select(.title == "Prénoms à documenter")][0].number // empty')
+          if [ -n "$n" ]; then gh api -X PATCH "repos/${{ github.repository }}/issues/$n" -F body=@"$f" > /dev/null; echo "Ticket $n mis à jour"
+          else gh api -X POST "repos/${{ github.repository }}/issues" -f title="Prénoms à documenter" -F body=@"$f" --jq '.html_url'; fi

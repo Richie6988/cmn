@@ -1,7 +1,9 @@
 """Construit data/names.js à partir du fichier national des prénoms (prenoms-AAAA-nat.csv ou nat2021.csv),
 de la base d'origines Super Prénom (Licence Ouverte) et du complément maison.
 Usage : python3 scripts/build_names.py <dossier contenant le fichier national, orig.csv, fete.csv>
-Puis python3 scripts/build_hist.py <fichier national> pour l'historique."""
+Puis python3 scripts/build_hist.py <fichier national> pour l'historique.
+Option : un 2e argument donne le fichier de sortie (par défaut data/names.js) ; scripts/update_data.py s'en sert
+pour ajouter les nouveaux prénoms sans jamais retirer les anciens."""
 import csv, collections, json, re, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from key import pkey, strip
@@ -90,7 +92,7 @@ for p in tot:
                 'f': fete.get(strip(p), ''), 'c': 1 if '-' in p else 0})
 
 out.sort(key=lambda x: -x['r'])
-with open(os.path.join(HERE, '..', 'data', 'names.js'), 'w', encoding='utf-8') as fh:
+with open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', 'data', 'names.js'), 'w', encoding='utf-8') as fh:
     fh.write(f'/* Généré par scripts/build_names.py — Sources : INSEE Fichier des prénoms (1900-{LAST}), '
              'Super Prénom / data.gouv.fr (Licence Ouverte 2.0), compléments maison. */\n')
     fh.write('window.NAMES=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')

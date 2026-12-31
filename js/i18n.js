@@ -644,6 +644,20 @@ window.I18N = {
     "Dernier envoi le {0}.":"Last sent on {0}.",
     "Renvoyez le lien après une série de swipes : il transmet toujours vos derniers choix.":"Send the link again after a few swipes: it always carries your latest picks.",
     "{0} vous invite à choisir le prénom ensemble 💞":"{0} invites you to choose the name together 💞",
-    "Swipez de votre côté, sur votre téléphone. Les prénoms que vous aimez tous les deux deviendront vos favoris absolus.":"Swipe on your side, on your own phone. The names you both love will become your absolute favourites."
+    "Swipez de votre côté, sur votre téléphone. Les prénoms que vous aimez tous les deux deviendront vos favoris absolus.":"Swipe on your side, on your own phone. The names you both love will become your absolute favourites.",
+    "Ne commence pas par":"Doesn't start with",
+    "Ne finit pas par":"Doesn't end with",
+    "Lettres interdites partout":"Banned letters anywhere",
+    "Ne commence pas par {0}":"Not starting with {0}",
+    "Ne finit pas par {0}":"Not ending in {0}",
+    "Nombre de lettres":"Number of letters",
+    "Au moins":"At least",
+    "Au plus":"At most",
+    "libre":"any",
+    "{0} lettres":"{0} letters",
+    "{0} à {1} lettres":"{0} to {1} letters",
+    "{0} lettres et +":"{0}+ letters",
+    "{0} lettres max":"{0} letters max",
+    "Pas de son ? Vérifiez le volume et le mode silencieux.":"No sound? Check the volume and silent mode."
   },
 };
