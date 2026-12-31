@@ -6,8 +6,10 @@ Application web 100 % statique pour choisir le prénom de bébé, à deux et san
 
 ## Le parcours
 
-1. **Un questionnaire de 7 questions** pose les règles avant tout : fille, garçon, mixte ou surprise ; nom de famille (facultatif) ; prénom composé ou non ; origines à garder ; connotations religieuses à éviter ; populaire ou rare ; petites manies (pas de « a », pas de finale en -a, court, long, lettres interdites) ; seul·e ou à deux. Le nombre de prénoms restants s'affiche en direct.
+1. **Un questionnaire de 8 questions** pose les règles avant tout : fille, garçon, mixte ou surprise ; nom de famille (facultatif) ; prénoms des frères et sœurs (facultatif : leurs prénoms et ceux de même racine sont écartés, et on peut refuser la même initiale ou la même finale) ; prénom composé ou non ; origines à garder ; connotations religieuses à éviter ; populaire ou rare ; petites manies (pas de « a », pas de finale en -a, court, long, lettres interdites) ; seul·e ou à deux. Le nombre de prénoms restants s'affiche en direct.
 2. **Le swipe** présente ensuite les prénoms un par un. Refuser un prénom propose d'écarter d'un coup toute sa famille : non à Matthieu, et Mathieu, Matthew, Mateo, Mahé… peuvent partir avec lui (chaque prénom se décoche, et « Annuler » les remet dans la pile). À deux, chacun swipe de son côté (même téléphone ou par lien) et seuls les matchs entrent dans la liste. Le lien envoyé au partenaire transmet aussi les critères.
+   - **Votre style** : après 8 choix, l'app dresse votre portrait (« Court & doux », « Rétro chic », « Âme celte »…) d'après les origines, la longueur, la finale et la popularité de vos oui et de vos non, puis fait remonter dans la pile les prénoms qui vous ressemblent, en gardant de la variété. Désactivable, partageable ; à deux, elle montre ce que vous avez en commun. Les prénoms de la fratrie nourrissent aussi ce portrait.
+   - **Revoir mes choix** : chaque « oui », « coup de cœur » ou « non » se change ou se remet dans la pile, avec une recherche.
 3. **Ma liste** : battle pour départager, puis lien de vote pour la famille.
 4. En bonus : **Explorer** (recherche par prénom, sens ou origine), **le Labo** (prénoms inventés, phrases) et **les Paris** entre amis.
 
@@ -19,9 +21,15 @@ L'interface suit la langue du navigateur (français, sinon anglais) et se change
 
 ## Ce qu'affiche une fiche
 
-Le sens, l'origine, la fête, la popularité en trois niveaux (populaire, discret, rare) et le nombre de fois où le prénom a été donné depuis 1900. Les orthographes voisines sont regroupées (Mathis, Matis, Mathys) et les prénoms de même racine sont listés (Lucas : Luc, Lucie, Luca, Luke…). Avec un nom de famille, une note d'harmonie signale rimes et initiales malheureuses.
+Le sens, l'origine, la fête, la popularité en trois niveaux (populaire, discret, rare) et le nombre de fois où le prénom a été donné depuis 1900. Les orthographes voisines sont regroupées (Mathis, Matis, Mathys) et les prénoms de même racine sont listés (Lucas : Luc, Lucie, Luca, Luke…). Avec un nom de famille, une note d'harmonie signale rimes et initiales malheureuses. Avec des frères et sœurs, la fiche fait sonner la fratrie (« Louise, Paul et Gabriel ») et signale même initiale, même finale ou même racine.
+
+**Surnoms & cour de récré** : les surnoms probables (liste de surnoms usuels dans `data/nicks.js`, plus les diminutifs de la base), les rimes moqueuses possibles (« Camille la chenille », « Charlotte la carotte »), le risque d'avoir un homonyme dans sa classe (calculé à partir des naissances en France) et les orthographes qu'il faudra épeler. Les rimes sont françaises ou anglaises selon la langue de l'interface.
 
 Toutes les données restent dans le navigateur (localStorage). Les liens de partage encodent leur contenu dans l'URL.
+
+## Application installable
+
+Sur téléphone, Say my name s'installe sur l'écran d'accueil (bannière après quelques choix, ou « Sur l'écran d'accueil » sur iPhone) et fonctionne hors connexion : `sw.js` garde en cache la page, les données et les polices, en allant toujours chercher la dernière version quand le réseau est là. Le manifeste est `manifest.webmanifest`, les icônes sont dans `icons/`.
 
 ## Héberger sur GitHub Pages
 

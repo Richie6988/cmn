@@ -7,6 +7,11 @@
 <meta name="claude:search" content="Say my name aide à choisir le prénom de bébé, en français ou en anglais : un questionnaire de départ (fille ou garçon, composé, nom de famille, origines, popularité) filtre 2 366 prénoms avec leur sens et leur origine. On swipe ensuite à un ou à deux façon appli de rencontre ; refuser un prénom propose d'écarter d'un coup toute sa famille (Matthieu, Mathieu, Matthew, Mateo…). On départage en tournoi, on invente des prénoms et on fait parier les amis. Style stickers pastel avec une mascotte en bulle de BD.">
 <meta name="description" content="Trouvez le prénom de votre bébé : questionnaire, swipe à deux, battle, prénoms inventés et paris entre amis.">
 <meta name="theme-color" content="#FFF8F0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Say my name">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M40 22H60C78 22 88 32 88 49C88 66 78 76 60 76H42L25 90L29 73C19 69 12 61 12 49C12 32 22 22 40 22Z' fill='%23FF9EC0' stroke='%232B1D3F' stroke-width='6' stroke-linejoin='round'/%3E%3Ccircle cx='38' cy='48' r='6' fill='%232B1D3F'/%3E%3Ccircle cx='62' cy='48' r='6' fill='%232B1D3F'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,6 +66,8 @@
       <p class="sr-only" id="swipeLive" aria-live="polite"></p>
       <p class="hint">Clavier : ← non · → oui · ↑ coup de cœur · ↓ annuler</p>
     </div>
+    <div class="install card-soft" id="installBox" hidden></div>
+    <div class="style card-soft" id="styleBox" aria-live="polite"></div>
     <div class="duo card-soft" id="duoBox"></div>
   </section>
 
@@ -91,6 +98,7 @@
       <div class="row">
         <button class="btn primary" id="battleBtn">Lancer la battle</button>
         <button class="btn" id="shareListBtn">Faire voter la famille</button>
+        <button class="btn ghost" data-hist>Revoir mes choix</button>
       </div>
     </div>
     <div id="battleArea"></div>
@@ -162,6 +170,7 @@
 
 <script src="data/names.js"></script>
 <script src="data/names.en.js"></script>
+<script src="data/nicks.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
 </body>

@@ -452,3 +452,64 @@ details summary::-webkit-details-marker{display:none}
   .sitem .nm{font-size:1.25rem}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Votre style */
+.style{max-width:560px;margin:36px auto 0}
+.style+.duo{margin-top:18px}
+.st-head{display:flex;gap:14px;align-items:center}
+.st-head>div{flex:1;min-width:0}
+.st-head .masc{width:58px;height:58px;flex:none}
+.st-head small{font-weight:800;color:var(--muted);font-size:.85rem}
+.st-head h3{font:700 1.6rem/1.1 var(--display);margin:2px 0 0}
+.st-wait{margin:2px 0 8px;font-weight:700}
+.st-bar{height:12px;border-radius:99px;border:2.5px solid var(--line);background:var(--soft);overflow:hidden}
+.st-bar i{display:block;height:100%;background:var(--lilac);border-radius:99px}
+.st-l{font-weight:800;margin:14px 0 0;font-size:.92rem}
+.style .chips{margin:6px 0 0}
+.style .chip{cursor:default;min-height:34px;padding:4px 13px;font-size:.88rem}
+.style .chip:hover{background:var(--card)}
+.chip.st-pos,.chip.st-pos:hover{background:var(--mint);color:var(--on)}
+.chip.st-neg,.chip.st-neg:hover{background:var(--peach);color:var(--on)}
+.chip.st-both,.chip.st-both:hover{background:var(--butter);color:var(--on)}
+.style .muted{margin:10px 0 0}
+.st-foot{margin-top:16px;justify-content:space-between}
+/* Installer l'app */
+.install{max-width:560px;margin:28px auto 0;display:flex;gap:14px;align-items:flex-start;background:var(--mint);color:var(--on)}
+.install .masc{width:54px;height:54px;flex:none}
+.install p{margin:4px 0 8px}
+.install .in-t{flex:1}
+/* Revoir mes choix */
+.h-head{padding:22px 24px 8px}
+.h-head h2{font:700 1.8rem var(--display);margin:0 46px 4px 0}
+.h-head .seg{margin:12px 0}
+.h-head .seg b{font-weight:900;opacity:.7}
+.search.sm{margin:0;padding:2px 14px;box-shadow:none}
+.search.sm input{padding:8px 0;font-size:1rem}
+.h-list{padding:4px 24px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.hrow{display:flex;align-items:center;gap:10px;border-bottom:2px dashed color-mix(in srgb,var(--ink) 14%,transparent);padding:6px 0}
+.hrow .info{flex:1;min-width:0}
+.hrow .nm{font:600 1.25rem/1.15 var(--display);background:none;border:0;padding:0;color:var(--ink);cursor:pointer;text-align:left}
+.hrow small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hacts{display:flex;gap:5px;flex:none}
+.hb{width:36px;height:36px;font-size:.95rem;border-width:2px}
+.hb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
+.hb.on{cursor:default}
+.hb-like.on{background:var(--hot);color:#fff}.hb-like.on svg{fill:currentColor}
+.hb-super.on{background:var(--butter);color:var(--on)}
+.hb-nope.on{background:var(--ink);color:var(--card)}
+.h-empty{padding:18px 0;text-align:center}
+@media (max-width:420px){.hb{width:32px;height:32px}.hacts{gap:3px}.h-list,.h-head{padding-left:16px;padding-right:16px}}
+/* Fratrie, surnoms, cour de récré */
+.sib-line{display:flex;align-items:center;gap:10px;font-size:1.05rem}
+.icon-btn.sm{width:34px;height:34px}
+.checks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;color:var(--ink2);font-size:.95rem}
+.checks li{display:flex;gap:8px;align-items:flex-start}
+.checks li::before{content:"✓";flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:900 .75rem var(--sans);background:var(--mint);color:var(--on);border:2px solid var(--line)}
+.checks li.warn::before{content:"!";background:var(--butter)}
+.d-sec h3 .pill{margin-left:6px;vertical-align:1px}
+.pill.ok{background:var(--mint);color:var(--on)}
+.pill.warn{background:var(--butter);color:var(--on)}
+.chips.nick{align-items:center;gap:6px}
+.nk-l{font-weight:800;font-size:.9rem;margin-right:4px}
+.chips.nick .chip{min-height:32px;padding:3px 12px;font-size:.88rem}
+span.chip{cursor:default}
