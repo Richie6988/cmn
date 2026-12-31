@@ -595,3 +595,11 @@ span.chip{cursor:default}
 .scard.tight .sc-mid{padding:4px 0}
 .scard.tight .sc-facts{gap:6px 12px;padding-top:10px}
 @media (max-width:760px){.deck-actions .round::after{top:calc(50% + 34px)}}
+/* Espace parents */
+#profileBtn .dot.duo2{margin-left:-10px;box-shadow:0 0 0 2px var(--card)}
+.duo-sheet{padding:0 24px 8px}
+.duo-steps{margin:14px 0 16px;padding-left:22px;display:grid;gap:6px;line-height:1.4}
+.duo-stat{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;margin:14px 0 6px;padding:10px 14px;background:var(--soft);border-radius:16px}
+@media (max-width:420px){.duo-sheet{padding:0 16px 8px}}
+@media (max-width:400px){.top-actions:has(#profileBtn:not([hidden])) ~ *, .topbar:has(#profileBtn:not([hidden])) .brand-name{font-size:1.02rem}.topbar:has(#profileBtn:not([hidden])) .brand .masc{width:30px;height:30px}#profileBtn .dot.duo2{margin-left:-12px}}
+@media (max-width:340px){.topbar:has(#profileBtn:not([hidden])) .brand-name{display:none}}

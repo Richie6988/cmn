@@ -631,6 +631,19 @@ window.I18N = {
     "Les orthographes voisines (Léa, Lea…) sont réunies sur une seule carte : il en reste {0} à découvrir.":"Close spellings (Léa, Lea…) share a single card: {0} left to discover.",
     "Il en reste {0} à découvrir.":"{0} left to discover.",
     "{0} au total":"{0} in total",
-    "Coup de cœur : en tête de liste (↑)":"Favourite: top of your list (↑)"
+    "Coup de cœur : en tête de liste (↑)":"Favourite: top of your list (↑)",
+    "Espace parents":"Parents' space",
+    "Inviter {0}":"Invite {0}",
+    "Inviter l'autre parent":"Invite the other parent",
+    "{0} t’invite à choisir le prénom de bébé ensemble 💞 Ouvre ce lien et swipe de ton côté : les prénoms aimés par vous deux deviendront vos favoris absolus.":"{0} invites you to choose baby's name together 💞 Open this link and swipe on your side: the names you both love become your absolute favourites.",
+    "Choisissons le prénom ensemble":"Let's choose the name together",
+    "Envoyez le lien à {0} (SMS, WhatsApp…).":"Send the link to {0} (text, WhatsApp…).",
+    "l'autre parent":"the other parent",
+    "Il ou elle swipe sur son téléphone, avec vos critères, puis vous renvoie son lien.":"They swipe on their own phone, with your criteria, then send you their link.",
+    "Les prénoms aimés par vous deux deviennent des favoris absolus, et la battle se joue entre eux.":"Names you both love become absolute favourites, and the battle is between them.",
+    "Dernier envoi le {0}.":"Last sent on {0}.",
+    "Renvoyez le lien après une série de swipes : il transmet toujours vos derniers choix.":"Send the link again after a few swipes: it always carries your latest picks.",
+    "{0} vous invite à choisir le prénom ensemble 💞":"{0} invites you to choose the name together 💞",
+    "Swipez de votre côté, sur votre téléphone. Les prénoms que vous aimez tous les deux deviendront vos favoris absolus.":"Swipe on your side, on your own phone. The names you both love will become your absolute favourites."
   },
 };

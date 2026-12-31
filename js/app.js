@@ -437,10 +437,12 @@ window.addEventListener('popstate', () => {
 
 function renderProfileBtn() {
   const b = $('#profileBtn');
-  b.hidden = !S.duo || S.duoMode !== 'local';
+  b.hidden = !S.duo;
+  if (S.duoMode !== 'local') { b.title = L('Espace parents'); b.innerHTML = `<span class="dot a">${esc(P().name[0] || '?')}</span><span class="dot b duo2">${esc(other().name[0] || '?')}</span><span class="l">${L('À deux')}</span>`; return; }
+  b.title = L('Changer de parent');
   b.innerHTML = `<span class="dot ${S.active === 'A' ? 'a' : 'b'}">${esc(P().name[0] || '?')}</span><span class="l">${esc(P().name)}</span>`;
 }
-$('#profileBtn').addEventListener('click', () => { S.active = S.active === 'A' ? 'B' : 'A'; save(); renderProfileBtn(); toast(L("C'est au tour de {0} 👋", P().name)); deck = null; hideKin(); if (currentView() === 'swipe') renderDeck(); renderDuo(); });
+$('#profileBtn').addEventListener('click', () => { if (S.duoMode !== 'local') return openDuo(); S.active = S.active === 'A' ? 'B' : 'A'; save(); renderProfileBtn(); toast(L("C'est au tour de {0} 👋", P().name)); deck = null; hideKin(); if (currentView() === 'swipe') renderDeck(); renderDuo(); });
 
 /* ---------- Découvrir ---------- */
 const QUICK = [
@@ -658,7 +660,7 @@ function doneHTML() {
     <h1>${PL(pool.length, '{0} prénom<br>rien que pour vous', '{0} prénoms<br>rien que pour vous')}</h1>
     <div class="bubbles">${pick.map(x => `<span class="bub" data-g="${x.g}">${esc(x.n)}</span>`).join('')}</div>
     <p class="wiz-hint">${L('Je vous les présente un par un : à droite si vous aimez, à gauche sinon.')}${S.duo ? ' ' + (S.duoMode === 'local' ? L('Ensuite, passez le téléphone à {0}.', esc(S.profiles.B.name)) : L('Ensuite, envoyez vos choix à {0} : il ou elle swipe sur son téléphone.', esc(S.profiles.B.name))) : ''}</p>
-    <div class="row center"><button class="btn primary lg" data-go="swipe">${L("C'est parti !")}</button><button class="btn" data-go="explore">${L('Voir toute la liste')}</button></div>
+    <div class="row center"><button class="btn primary lg" data-go="swipe">${L("C'est parti !")}</button>${S.duo && S.duoMode !== 'local' ? `<button class="btn soft lg" data-send>${sendLbl()}</button>` : `<button class="btn" data-go="explore">${L('Voir toute la liste')}</button>`}</div>
     <p class="muted">${L('Vous pourrez changer vos critères à tout moment.')}</p></div>`;
 }
 function renderWiz() {
@@ -925,7 +927,7 @@ function renderDuo() {
       <p>${L('Chacun swipe sur son téléphone. Envoyez vos choix à {0} par message : il ou elle les ouvre, swipe à son tour et vous renvoie les siens.', `<b>${esc(other().name)}</b>`)}</p>
       <p class="muted">${other().likes.length + other().supers.length ? L("{0} vous a envoyé {1} j'aime.", esc(other().name), other().likes.length + other().supers.length) : L("{0} ne vous a encore rien envoyé.", esc(other().name))}</p>
       <div class="row"><span class="pill tag">💞 ${PL(matches().length, '{0} favori absolu', '{0} favoris absolus')}</span>
-      <button class="btn primary sm" data-send>${L('Envoyer mes choix à {0}', esc(other().name))}</button>
+      <button class="btn primary sm" data-send>${sendLbl()}</button>
       <button class="btn ghost sm" data-hist>${L('Revoir mes choix')}</button>
       <button class="link" data-dm-set="local">${L('Vous êtes sur le même téléphone ?')}</button></div></div>` : S.duo ? `<div class="duo-grid">
       ${['A', 'B'].map(k => { const p = S.profiles[k]; return `<div class="who ${S.active === k ? 'on' : ''}" data-who="${k}"><input value="${esc(p.name)}" data-pname="${k}" aria-label="${L('Nom du parent')}"><small>${L("{0} j'aime · {1} non", p.likes.length + p.supers.length, p.nopes.length)} · ${S.active === k ? `<b>${L('à vous de jouer')}</b>` : L('toucher pour passer la main')}</small></div>`; }).join('')}
@@ -938,13 +940,34 @@ function renderDuo() {
   $$('[data-pname]').forEach(i => i.addEventListener('change', () => { S.profiles[i.dataset.pname].name = i.value.trim() || 'Parent ' + (i.dataset.pname === 'A' ? 1 : 2); save(); renderProfileBtn(); renderDuo(); }));
   $$('[data-dm-set]', $('#duoBox')).forEach(b => b.onclick = () => { S.duoMode = b.dataset.dmSet; save(); renderProfileBtn(); renderDeck(); });
 }
+const otherNm = () => /^Parent [12]$/.test(other().name) ? '' : other().name;
+const sendLbl = () => P().likes.length + P().supers.length ? L('Envoyer mes choix à {0}', esc(other().name)) : otherNm() ? L('Inviter {0}', esc(otherNm())) : L("Inviter l'autre parent");
 function sendLikes() {
-  { askName(); const p = P(); shareLink(baseUrl() + '?duo=' + enc({ from: p.name, to: /^Parent [12]$/.test(other().name) ? '' : other().name, l: p.likes.slice(-400), s: p.supers.slice(-100), r: S.rules, sn: S.surname, sb: S.sibs }), L('{0} a swipé ses prénoms préférés. Ouvre ce lien, swipe à ton tour et découvre vos favoris absolus 💞', p.name), L('Nos favoris absolus')); }
+  { askName(); const p = P(), n = p.likes.length + p.supers.length; shareLink(baseUrl() + '?duo=' + enc({ from: p.name, to: /^Parent [12]$/.test(other().name) ? '' : other().name, l: p.likes.slice(-400), s: p.supers.slice(-100), r: S.rules, sn: S.surname, sb: S.sibs }), n ? L('{0} a swipé ses prénoms préférés. Ouvre ce lien, swipe à ton tour et découvre vos favoris absolus 💞', p.name) : L('{0} t’invite à choisir le prénom de bébé ensemble 💞 Ouvre ce lien et swipe de ton côté : les prénoms aimés par vous deux deviendront vos favoris absolus.', p.name), L('Choisissons le prénom ensemble')); }
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-send]')) sendLikes(); else if (e.target.closest('[data-why]')) whyCount(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-golist]')) setTimeout(() => { location.hash = 'list'; }, 80); if (e.target.closest('[data-send]')) sendLikes(); else if (e.target.closest('[data-why]')) whyCount(); });
 function whyCount() {
   const all = N.filter(x => passRules(x)).length, p = P(), seen = new Set([...p.likes, ...p.nopes, ...p.supers]), judged = N.filter(x => passRules(x) && seen.has(x.n)).length;
   toast(L('{0} prénoms correspondent à vos critères.', fmt(all)) + ' ' + (judged ? PL(judged, 'Vous en avez déjà vu {0}.', 'Vous en avez déjà vu {0}.') + ' ' : '') + (S.group ? L('Les orthographes voisines (Léa, Lea…) sont réunies sur une seule carte : il en reste {0} à découvrir.', fmt(deck ? deck.length : 0)) : L('Il en reste {0} à découvrir.', fmt(deck ? deck.length : 0))));
+}
+
+/* ---------- Espace parents : inviter, renvoyer ses choix, suivre les favoris absolus ---------- */
+function openDuo() {
+  const o = other(), got = o.likes.length + o.supers.length, m = matches(), nm = k => /^Parent [12]$/.test(S.profiles[k].name) ? '' : esc(S.profiles[k].name);
+  const me = S.active, ot = me === 'A' ? 'B' : 'A';
+  $('#modalCard').innerHTML = `<button class="icon-btn close" data-close aria-label="${L('Fermer')}">✕</button>
+    <div class="h-head"><small class="eyebrow">${L('Espace parents')}</small><h2>${L('Choisir à deux')}</h2></div>
+    <div class="duo-sheet">
+      <div class="form-row"><label>${L('Votre prénom')}<input data-dname="${me}" value="${nm(me)}" placeholder="Parent 1" maxlength="30"></label><label>${L("L'autre parent")}<input data-dname="${ot}" value="${nm(ot)}" placeholder="Parent 2" maxlength="30"></label></div>
+      <button class="btn primary lg wide" data-send>${sendLbl()}</button>
+      <ol class="duo-steps"><li>${L('Envoyez le lien à {0} (SMS, WhatsApp…).', `<b>${esc(otherNm() || L("l'autre parent"))}</b>`)}</li><li>${L('Il ou elle swipe sur son téléphone, avec vos critères, puis vous renvoie son lien.')}</li><li>${L('Les prénoms aimés par vous deux deviennent des favoris absolus, et la battle se joue entre eux.')}</li></ol>
+      <div class="duo-stat"><span>${got ? L("{0} vous a envoyé {1} j'aime.", esc(o.name), got) + (S.duoAt ? ' ' + L('Dernier envoi le {0}.', esc(new Date(S.duoAt).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }))) : '') : L("{0} ne vous a encore rien envoyé.", esc(otherNm() || L("L'autre parent")))}</span><b>💞 ${PL(m.length, '{0} favori absolu', '{0} favoris absolus')}</b></div>
+      <p class="muted">${L('Renvoyez le lien après une série de swipes : il transmet toujours vos derniers choix.')}</p>
+    </div>
+    <div class="d-actions"><button class="btn ghost" data-close data-golist>${L('Voir ma liste')}</button><button class="link" data-dm-set="local">${L('Vous êtes sur le même téléphone ?')}</button></div>`;
+  openModal();
+  $$('[data-dname]', $('#modalCard')).forEach(i => i.addEventListener('change', () => { const k = i.dataset.dname; S.profiles[k].name = i.value.trim().slice(0, 30) || 'Parent ' + (k === 'A' ? 1 : 2); save(); renderProfileBtn(); renderDuo(); const b = $('#modalCard [data-send]'); if (b) b.innerHTML = sendLbl(); }));
+  $$('[data-dm-set]', $('#modalCard')).forEach(b => b.onclick = () => { S.duoMode = b.dataset.dmSet; save(); closeModal(); renderProfileBtn(); renderDuo(); if (currentView() === 'swipe') renderDeck(); toast(L("C'est au tour de {0} 👋", P().name)); });
 }
 
 /* ---------- Revoir mes choix ---------- */
@@ -1023,7 +1046,7 @@ function renderList() {
   const fav = new Set(S.duo ? matches() : []), bp = battlePool();
   $('#battleBtn').hidden = bp.length < 2; $('#battleBtn').textContent = S.duo ? L('Battle des favoris absolus') : L('Lancer la battle'); $('#shareListBtn').hidden = !S.list.length;
   $('#duoListBox').hidden = !S.duo;
-  if (S.duo) $('#duoListBox').innerHTML = `<div>${MASCOT('w', 'var(--mint)')}</div><div><b>${PL(fav.size, '{0} favori absolu', '{0} favoris absolus')}</b><p class="muted">${fav.size >= 2 ? L('Aimés par {0} et {1}. La battle se joue entre eux.', esc(S.profiles.A.name), esc(S.profiles.B.name)) : L('Un prénom aimé par vous deux devient un favori absolu. Il en faut 2 pour lancer la battle.')}</p>${S.duoMode !== 'local' ? `<button class="btn soft sm" data-send>${L('Envoyer mes choix à {0}', esc(other().name))}</button>` : ''}</div>`;
+  if (S.duo) $('#duoListBox').innerHTML = `<div>${MASCOT('w', 'var(--mint)')}</div><div><b>${PL(fav.size, '{0} favori absolu', '{0} favoris absolus')}</b><p class="muted">${fav.size >= 2 ? L('Aimés par {0} et {1}. La battle se joue entre eux.', esc(S.profiles.A.name), esc(S.profiles.B.name)) : L('Un prénom aimé par vous deux devient un favori absolu. Il en faut 2 pour lancer la battle.')}</p>${S.duoMode !== 'local' ? `<button class="btn soft sm" data-send>${sendLbl()}</button>` : ''}</div>`;
   if (!S.list.length) { el.innerHTML = `<div class="empty">${MASCOT('o', 'var(--pink)')}<h3>${L('Votre liste est vide')}</h3><p>${L("Swipez à droite ou touchez le cœur d'un prénom pour l'ajouter ici.")}</p><a class="btn primary" href="#swipe">${L('Commencer à swiper')}</a></div>`; $('#battleArea').innerHTML = ''; return; }
   const played = Object.keys(S.elo).length > 0, isSup = n => S.profiles.A.supers.includes(n) || S.profiles.B.supers.includes(n);
   const items = S.list.slice().sort((a, b) => fav.has(b) - fav.has(a) || (played ? 0 : isSup(b) - isSup(a)) || elo(b) - elo(a)); // favoris absolus, puis coups de cœur
@@ -1445,15 +1468,19 @@ function handleParams() {
       const d = dec(p.get('duo')); const ok = n => typeof n === 'string' && n.length < 40;
       const likes = Array.isArray(d.l) ? d.l.filter(ok) : [], supers = Array.isArray(d.s) ? d.s.filter(ok) : [];
       clean();
-      if (!likes.length && !supers.length) { toast(L("Ce lien ne contient aucun j'aime")); return false; }
       // l'autre parent est importé dans le profil B (ou A si B est le profil actif) ; ses choix remplacent les précédents
       const slot = S.active === 'A' ? 'B' : 'A'; const prof = S.profiles[slot];
       prof.name = String(d.from || prof.name).slice(0, 30); prof.likes = [...new Set(likes)]; prof.supers = [...new Set(supers)];
       if (d.to && /^Parent [12]$/.test(P().name)) P().name = String(d.to).slice(0, 30);
       let adopted = false;
       if (!S.onb && d.r && typeof d.r === 'object') { S.rules = fixRules(d.r); if (typeof d.sn === 'string') S.surname = d.sn.slice(0, 40); if (typeof d.sb === 'string') { S.sibs = d.sb.slice(0, 80); parseSibs(); } S.onb = adopted = true; hCache.clear(); refreshCount(true); exploreDirty = true; }
-      S.duo = true; S.duoMode = 'remote'; const m = matches(); m.forEach(n => { if (!inList(n) && !S.removed.includes(n)) S.list.push(n); }); save();
+      S.duo = true; S.duoMode = 'remote'; if (likes.length + supers.length) S.duoAt = Date.now(); const m = matches(); m.forEach(n => { if (!inList(n) && !S.removed.includes(n)) S.list.push(n); }); save();
       const total = likes.length + supers.length;
+      if (!total) {
+        sharedView(`<div class="shared-hero">${MASCOT('ws', 'var(--pink)')}<h2>${L('{0} vous invite à choisir le prénom ensemble 💞', esc(prof.name))}</h2><p class="sub" style="margin:0 auto 20px">${L('Swipez de votre côté, sur votre téléphone. Les prénoms que vous aimez tous les deux deviendront vos favoris absolus.')}${adopted ? ' ' + L('Ses critères ont été repris pour vous.') : ''}</p>
+        <div class="row" style="justify-content:center"><a class="btn primary" href="#swipe">${L('Commencer à swiper')}</a></div></div>`);
+        renderProfileBtn(); renderNav(); deck = null; return true;
+      }
       sharedView(`<div class="shared-hero">${MASCOT('ws', 'var(--mint)')}<h2>${L("{0} vous a envoyé {1} j'aime", esc(prof.name), total)}${supers.length ? PL(supers.length, ' dont {0} coup de cœur ⭐', ' dont {0} coups de cœur ⭐') : ''}</h2><p class="sub" style="margin:0 auto 20px">${m.length ? L('Vous avez déjà {0} : {1}', `<b>${PL(m.length, '{0} favori absolu', '{0} favoris absolus')}</b>`, esc(m.slice(0, 8).join(', ')) + (m.length > 8 ? '…' : '')) : L("Aucun match pour l'instant : swipez à votre tour, ses préférés apparaîtront dans votre pile (sans vous dire lesquels 🤫).")}${adopted ? ' ' + L('Ses critères ont été repris pour vous.') : ''}</p>
         <div class="row" style="justify-content:center"><a class="btn primary" href="#swipe">${L('Swiper à mon tour')}</a><a class="btn soft" href="#list">${L('Voir la liste')}</a></div></div>`);
       renderProfileBtn(); renderNav(); deck = null; if (m.length) confetti();

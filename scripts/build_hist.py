@@ -57,7 +57,8 @@ for P, x in want.items():
     out[x['n']] = '|'.join(map(str, [round(peak), min(ys), round(100 * f / (f + g)), median, best[0], best[1], rank.get((s, LAST, P), 0),
                                       ''.join(A62[round(v / peak * 61)] for v in bins)]))
 
-names.sort(key=lambda x: -x['r'])
+names.sort(key=lambda x: (-x['r'], x['n']))
+out = {x['n']: out[x['n']] for x in names if x['n'] in out}  # ordre stable : pas de faux changement d'une semaine à l'autre
 head = re.sub(r'\(1900-\d{4}\)', f'(1900-{LAST})', head)
 with open(NJS, 'w', encoding='utf-8') as fh:
     fh.write(head + 'window.NAMES=' + json.dumps(names, ensure_ascii=False, separators=(',', ':')) + ';\n')

@@ -56,6 +56,16 @@ Sélection : prénoms donnés ≥ 2 000 fois depuis 1900 ou ≥ 300 fois depuis 
 Correspondance exacte du prénom d'abord, clé phonétique en repli.
 Compléments manuels : `scripts/corrections.txt` (prioritaire) puis `scripts/supplement.txt`.
 
+## Mise à jour automatique des données
+
+Les données sont séparées du code : `data/names.js` et `data/hist.js` sont rechargés à chaque ouverture de l'app (pas de cache hors ligne). Les mettre à jour ne crée donc pas de nouvelle version de l'app.
+
+Chaque lundi, la tâche planifiée `.github/workflows/update-data.yml` lance `scripts/update_data.py`. Le script trouve le dernier fichier national depuis la page de l'outil INSEE « classement des prénoms ». Quand une nouvelle année est publiée (en général fin juin), il recalcule les naissances, commite sur `main` et relance GitHub Pages. Sinon, il ne fait rien.
+
+- Lancer à la main : onglet *Actions* → « Mise à jour des données » → *Run workflow*.
+- En local : `python3 scripts/update_data.py` (ou `--force` pour tout recalculer).
+- Ce qui reste manuel : ajouter de nouveaux prénoms à la base (origine et sens à documenter), avec `scripts/build_names.py`.
+
 ## Sources
 
 - INSEE — Fichier des prénoms, édition 2026 (naissances 1900‑2025, effectifs arrondis à 5)
