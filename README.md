@@ -21,7 +21,11 @@ L'interface suit la langue du navigateur (français, sinon anglais) et se change
 
 ## Ce qu'affiche une fiche
 
-Le sens, l'origine, la fête, la popularité en trois niveaux (populaire, discret, rare) et le nombre de fois où le prénom a été donné depuis 1900. Les orthographes voisines sont regroupées (Mathis, Matis, Mathys) et les prénoms de même racine sont listés (Lucas : Luc, Lucie, Luca, Luke…). Avec un nom de famille, une note d'harmonie signale rimes et initiales malheureuses. Avec des frères et sœurs, la fiche fait sonner la fratrie (« Louise, Paul et Gabriel ») et signale même initiale, même finale ou même racine.
+Tout est visible sur la carte du swipe, sans toucher : sens, origine, popularité et tendance (avec une mini-courbe), note d'harmonie avec le nom de famille, fratrie, surnoms, fête, cour de récré, orthographes et même racine. La hauteur de la carte s'adapte à l'écran et les lignes les moins utiles s'effacent sur les petits téléphones pour que les boutons restent visibles.
+
+**Stats** (bouton sur la carte et dans la fiche) : la courbe des naissances de 1900 à 2021, le sommet, le meilleur rang, le rang en 2021, l'année de génération (la moitié des porteurs est née avant), la première apparition, la tendance et la part filles / garçons. Le détail période par période est accessible sous la courbe.
+
+La fiche complète reprend le sens, l'origine, la fête, la popularité en trois niveaux (populaire, discret, rare) et le nombre de fois où le prénom a été donné depuis 1900. Les orthographes voisines sont regroupées (Mathis, Matis, Mathys) et les prénoms de même racine sont listés (Lucas : Luc, Lucie, Luca, Luke…). Avec un nom de famille, une note d'harmonie signale rimes et initiales malheureuses. Avec des frères et sœurs, la fiche fait sonner la fratrie (« Louise, Paul et Gabriel ») et signale même initiale, même finale ou même racine.
 
 **Surnoms & cour de récré** : les surnoms probables (liste de surnoms usuels dans `data/nicks.js`, plus les diminutifs de la base), les rimes moqueuses possibles (« Camille la chenille », « Charlotte la carotte »), le risque d'avoir un homonyme dans sa classe (calculé à partir des naissances en France) et les orthographes qu'il faudra épeler. Les rimes sont françaises ou anglaises selon la langue de l'interface.
 
@@ -41,7 +45,12 @@ En local : `python3 -m http.server` puis http://localhost:8000 (ou ouvrir `index
 python3 scripts/build_names.py /chemin/vers/le/dossier/des/csv
 ```
 
-Seuls le total, les naissances récentes et 2021 sont conservés (pas d’historique par décennie).
+L'historique (moyenne annuelle par période de 5 ans, rangs, part filles / garçons) est généré à part :
+
+```bash
+python3 scripts/build_hist.py /chemin/vers/nat2021.csv   # écrit data/hist.js (~65 Ko compressé)
+```
+
 Sélection : prénoms donnés ≥ 2 000 fois depuis 1900 ou ≥ 300 fois depuis 2000, dont l'origine est documentée.
 Correspondance exacte du prénom d'abord, clé phonétique en repli.
 Compléments manuels : `scripts/corrections.txt` (prioritaire) puis `scripts/supplement.txt`.

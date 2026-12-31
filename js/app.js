@@ -27,6 +27,7 @@ const lcFirst = s => !s || /^(Dieu|Yahvé|Allah|Seigneur|God|Yahweh|Lord|Christ|
 const G_LABEL = { F: L('Fille'), M: L('Garçon'), X: L('Mixte') };
 const REL = { chr: L('Saint du calendrier'), bib: L('Biblique'), isl: L('Connotation musulmane'), hin: L('Hindoue'), myt: L('Mythologie') };
 const ICON = {
+  chart: '<svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M5 16l4.5-5.5 3.5 3 6-7.5"/></svg>',
   explore: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
   swipe: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="17" rx="3"/><path d="M3 7v10M21 7v10"/></svg>',
   list: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.4 4.5 7.2 4.5c2 0 3.5 1.1 4.8 2.8 1.3-1.7 2.8-2.8 4.8-2.8 3.8 0 6.1 3.8 4.7 7.2C19.5 16.4 12 21 12 21z"/></svg>',
@@ -311,13 +312,79 @@ const TEASE = LANG === 'fr' ? [[/ouille$/, 'nouille, andouille'], [/otte$/, 'car
   : [[/arte?$/, 'fart'], [/(?:oo|ou|ew|ue)$/, 'poo'], [/(?:ick|ic|ik|ique)$/, 'sick, thick'], [/(?:elly|ellie|eli)$/, 'smelly, belly'], [/ig$/, 'pig'], [/(?:at|att|atte)$/, 'fat, rat'], [/(?:ummy|umi)$/, 'dummy'], [/ug$/, 'slug'], [/in[kc]$/, 'stink'], [/(?:ot|ott|otte)$/, 'snot'], [/ob$/, 'slob'], [/(?:oon|une)$/, 'baboon, goon'], [/ard$/, 'lard'], [/(?:ail|aile|ayle)$/, 'snail'], [/ope$/, 'dope'], [/esse?$/, 'mess'], [/(?:ary|arry|arie)$/, 'hairy, scary'], [/(?:ane|aine|ain)$/, 'pain, drain'], [/(?:ony|oni)$/, 'phony, bony'], [/(?:illy|illie|ili)$/, 'silly']];
 function playground(x) {
   const s = letters(x.n), out = [], t = TEASE.find(([re]) => re.test(s));
-  out.push(t ? [0, L('Peut rimer avec : {0}', t[1])] : [1, L('Pas de rime moqueuse évidente')]);
+  out.push(t ? [0, L('Peut rimer avec : {0}', t[1]), L('rime avec {0}', t[1].split(', ')[0])] : [1, L('Pas de rime moqueuse évidente')]);
   const k = x.g === 'X' ? 24 : 12, b = x.g === 'X' ? 660000 : 330000, pc = 1 - Math.pow(1 - x.l / b, k); // ~660 000 naissances par an en France, classes de 24
-  out.push(pc >= .1 ? [0, L('Homonyme dans sa classe : environ 1 chance sur {0}', Math.round(1 / pc))] : [1, L('Peu de risque d’avoir un homonyme en classe')]);
-  const sp = groups.get(x.k).length; if (sp >= 3) out.push([0, L('{0} orthographes : il faudra souvent l’épeler', sp)]);
+  out.push(pc >= .1 ? [0, L('Homonyme dans sa classe : environ 1 chance sur {0}', Math.round(1 / pc)), L('homonyme : 1 classe sur {0}', Math.round(1 / pc))] : [1, L('Peu de risque d’avoir un homonyme en classe')]);
+  const sp = groups.get(x.k).length; if (sp >= 3) out.push([0, L('{0} orthographes : il faudra souvent l’épeler', sp), L('{0} orthographes', sp)]);
   return out;
 }
 const checksHTML = a => `<ul class="checks">${a.map(([ok, t]) => `<li class="${ok ? 'ok' : 'warn'}">${esc(t)}</li>`).join('')}</ul>`;
+
+/* ---------- Historique des naissances (1900-2021, par périodes de 5 ans) ---------- */
+const A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const BIN0 = i => 1900 + 5 * i, BIN1 = i => Math.min(BIN0(i) + 4, 2021), binTxt = i => BIN0(i) + '-' + BIN1(i), binMid = i => (BIN0(i) + BIN1(i) + 1) / 2;
+function histOf(x) {
+  if (x.h !== undefined) return x.h;
+  const s = (window.HIST || {})[x.n]; if (!s) return (x.h = null);
+  const [pk, fy, gp, md, br, by, r21, sh] = s.split('|'), peak = +pk, pts = [...sh].map(c => A62.indexOf(c) / 61 * peak);
+  return (x.h = { peak, first: +fy, girls: +gp, median: +md, best: +br, bestY: +by, r21: +r21, pts, peakI: pts.indexOf(Math.max(...pts)) });
+}
+const ord = (n, fem) => LANG === 'fr' ? (n === 1 ? (fem ? '1re' : '1er') : n + 'e') : n + ((n % 100 > 10 && n % 100 < 14) ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function spark(h) { // mini-courbe pour la carte : tracé discret, période actuelle en couleur
+  if (!h) return ''; const W = 64, H = 18, mx = Math.max(...h.pts) || 1, X = i => (i / 24 * (W - 4) + 2).toFixed(1), Y = v => (H - 2 - v / mx * (H - 4)).toFixed(1);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${h.pts.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/><circle cx="${X(24)}" cy="${Y(h.pts[24])}" r="2.6"/></svg>`;
+}
+function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v || 1))); return [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= v); }
+function drawChart(fig, h, name) {
+  const W = Math.max(260, Math.round(fig.clientWidth)), H = 220, m = { l: 46, r: 16, t: 28, b: 28 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const ym = niceMax(h.peak), X = yr => m.l + (yr - 1900) / 122 * iw, Y = v => m.t + ih - v / ym * ih, px = i => X(binMid(i));
+  const line = h.pts.map((v, i) => (i ? 'L' : 'M') + px(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
+  const grid = [0, ym / 2, ym].map(v => `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('');
+  const ticks = [1900, 1925, 1950, 1975, 2000, 2021].map(y => `<text class="ax" x="${X(y + .5)}" y="${H - 8}" text-anchor="middle">${y}</text>`).join('');
+  const pi = h.peakI, plx = Math.min(Math.max(px(pi), m.l + 40), W - m.r - 40);
+  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${grid}${ticks}
+    <path class="ar" d="${line}L${px(24).toFixed(1)} ${Y(0)}L${px(0).toFixed(1)} ${Y(0)}Z"/><path class="ln" d="${line}"/>
+    <circle class="pk" cx="${px(pi)}" cy="${Y(h.pts[pi])}" r="4.5"/><text class="pl" x="${plx}" y="${Math.max(12, Y(h.pts[pi]) - 11)}" text-anchor="middle">${L('Sommet {0}', binTxt(pi))}</text>
+    <line class="hx" y1="${m.t}" y2="${m.t + ih}" visibility="hidden"/><circle class="hd" r="4.5" visibility="hidden"/></svg><div class="htip" hidden><b></b><span></span></div>`;
+  const svg = fig.querySelector('svg'), hx = svg.querySelector('.hx'), hd = svg.querySelector('.hd'), tip = fig.querySelector('.htip');
+  let cur = -1;
+  const show = i => {
+    cur = Math.max(0, Math.min(24, i)); const x = px(cur), y = Y(h.pts[cur]);
+    hx.setAttribute('x1', x); hx.setAttribute('x2', x); hx.setAttribute('visibility', 'visible'); hd.setAttribute('cx', x); hd.setAttribute('cy', y); hd.setAttribute('visibility', 'visible');
+    tip.firstChild.textContent = L('≈ {0} bébés par an', fmt(Math.round(h.pts[cur]))); tip.lastChild.textContent = binTxt(cur); tip.hidden = false;
+    tip.style.left = Math.min(Math.max(x - tip.offsetWidth / 2, 0), W - tip.offsetWidth) + 'px'; tip.style.top = Math.max(0, y - tip.offsetHeight - 14) + 'px';
+  };
+  const hide = () => { cur = -1; hx.setAttribute('visibility', 'hidden'); hd.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+  const at = e => { const r = svg.getBoundingClientRect(), yr = 1900 + ((e.clientX - r.left) * W / r.width - m.l) / iw * 122; return Math.round((yr - 1902.5) / 5); };
+  svg.addEventListener('pointermove', e => show(at(e))); svg.addEventListener('pointerdown', e => show(at(e))); svg.addEventListener('pointerleave', hide);
+  fig.onfocus = () => show(cur < 0 ? 24 : cur); fig.onblur = hide;
+  fig.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1, Home: -99, End: 99 }[e.key]; if (d) { e.preventDefault(); show((cur < 0 ? 24 : cur) + d); } };
+}
+function openStats(name) {
+  const x = findName(name), h = x && histOf(x); if (!h) return;
+  const fem = h.girls >= 50, tr = trendOf(x);
+  const tile = (k, v, sub = '') => `<div class="tile"><span class="tl">${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const tiles = [
+    tile(L('Donné'), L('{0} fois', fmt(x.t)), L('depuis 1900')),
+    tile(L('En 2021'), PL(x.l, '{0} bébé', '{0} bébés'), h.r21 ? (fem ? L('{0} des filles', ord(h.r21, 1)) : L('{0} des garçons', ord(h.r21))) : ''),
+    tile(L('Au sommet'), binTxt(h.peakI), L('≈ {0} bébés par an', fmt(h.peak))),
+    h.best ? tile(L('Meilleur rang'), ord(h.best, fem), L('en {0}', h.bestY)) : '',
+    tile(L('Génération'), String(h.median), L('la moitié est née avant')),
+    tile(L('Premières traces'), h.first <= 1900 ? L('déjà en 1900') : String(h.first)),
+    tr ? tile(L('Tendance'), tr, L('sur 10 ans')) : '',
+    h.girls >= 3 && h.girls <= 97 ? `<div class="tile wide"><span class="tl">${L('Filles / garçons')}</span><b>${h.girls} % / ${100 - h.girls} %</b><span class="seg2" aria-hidden="true"><i style="width:${h.girls}%"></i><i style="width:${100 - h.girls}%"></i></span></div>` : '',
+  ].join('');
+  $('#modalCard').innerHTML = `<button class="icon-btn close" data-close aria-label="${L('Fermer')}">✕</button>
+    <div class="h-head"><small class="eyebrow">${L('Statistiques')}</small><h2>${L('{0} en chiffres', esc(x.n))}</h2></div>
+    <div class="stats-body">
+      <p class="muted">${L('Bébés par an en France, en moyenne sur 5 ans.')}</p>
+      <figure class="hchart" id="hChart" tabindex="0" role="img" aria-label="${esc(L('Courbe des naissances de {0} de 1900 à 2021 : sommet en {1}, environ {2} bébés par an.', x.n, binTxt(h.peakI), fmt(h.peak)))}"></figure>
+      <div class="tiles">${tiles}</div>
+      <details class="htable"><summary>${L('Voir les chiffres')}</summary><table><thead><tr><th>${L('Période')}</th><th>${L('Bébés par an')}</th></tr></thead><tbody>${h.pts.map((v, i) => `<tr><td>${binTxt(i)}</td><td>≈ ${fmt(Math.round(v))}</td></tr>`).join('')}</tbody></table></details>
+    </div>
+    <div class="d-actions"><button class="btn primary" data-open="${esc(x.n)}">${L('Voir la fiche de {0}', esc(x.n))}</button></div>`;
+  openModal(); $('#modalCard').scrollTop = 0; drawChart($('#hChart'), h, x.n);
+}
 
 /* ---------- Navigation ---------- */
 function renderNav() {
@@ -453,7 +520,7 @@ function openDetail(name) {
   <div class="d-body">
     <div class="d-sec"><h3>${L('Ce que ça veut dire')}</h3><p class="etym">${Q(esc(mean(x)))}</p></div>
     <div class="d-sec"><h3>${L('Origine')}</h3><p>${esc(ori(x.o))}${x.f ? ' · ' + L(fe, `<b>${esc(fete(x.f))}</b>`) : ''}</p>${x.rel.length ? `<p class="muted">${L('Connotation : {0}', x.rel.map(r => REL[r]).join(' · '))}</p>` : ''}</div>
-    <div class="d-sec"><h3>${L('Popularité')}</h3><p class="pop-line">${popHTML(x)}<span>${L('Donné {0} fois en France', `<b>${fmt(x.t)}</b>`)}</span></p></div>
+    <div class="d-sec"><h3>${L('Popularité')}</h3><p class="pop-line">${popHTML(x)}<span>${L('Donné {0} fois en France', `<b>${fmt(x.t)}</b>`)}</span></p>${histOf(x) ? `<button class="btn soft sm hist-btn" data-stats="${esc(x.n)}">${spark(histOf(x))}<span>${L('Voir l’historique')}</span></button>` : ''}</div>
     ${vars.length ? `<div class="d-sec"><h3>${L('Autres orthographes')}</h3><div class="chips">${vars.map(v => `<button class="chip" data-open="${esc(v.n)}">${esc(v.n)}</button>`).join('')}</div></div>` : ''}
     ${kn.length ? `<div class="d-sec"><h3>${L('Même racine')}</h3><div class="chips">${kn.map(v => `<button class="chip" data-open="${esc(v.n)}">${esc(v.n)}</button>`).join('')}</div></div>` : ''}
     ${h ? `<div class="d-sec"><h3>${L('Avec {0}', esc(S.surname.trim()))}</h3><div class="harm"><div class="ring" style="--p:${h.score}"><b>${h.score}</b></div><ul>${h.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div></div>` : ''}
@@ -492,6 +559,7 @@ function closeModal(fromPop) {
 }
 $('#modal').addEventListener('click', e => {
   if (e.target.id === 'modal' || e.target.closest('[data-close]')) return closeModal();
+  const st = e.target.closest('[data-stats]'); if (st) return openStats(st.dataset.stats);
   const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openDetail(o.dataset.open); $('#modalCard').scrollTop = 0; }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeRules(); } });
@@ -674,16 +742,35 @@ function buildDeck() {
 // garde la carte du dessus, re-trie le reste
 function reshuffle() { const top = deck && deck[0]; deck = buildDeck(); if (top && deck.includes(top)) deck = [top, ...deck.filter(n => n !== top)]; }
 function rerankDeck() { if (!deck || deck.length < 5 || !S.styleOn) return; deck = [...deck.slice(0, 2), ...rankPool(deck.slice(2).map(findName).filter(Boolean)).map(x => x.n)]; }
+const trendOf = x => { if (x.r < 30) return ''; const q = x.l / (x.r / 10); return q >= 1.3 ? L('en hausse ↗') : q <= .75 ? L('en baisse ↘') : L('stable →'); };
+const mark = ok => `<i class="mk ${ok ? 'ok' : 'warn'}" aria-hidden="true">${ok ? '✓' : '!'}</i>`;
+// tout ce qu'il faut savoir, du plus utile au moins utile (les dernières lignes s'effacent si la place manque)
+function factsHTML(x) {
+  const rows = [], row = (k, v, c = '') => rows.push(`<div class="fr ${c}"><dt>${k}</dt><dd>${v}</dd></div>`), tr = trendOf(x);
+  row(L('Popularité'), `${popHTML(x)}${tr ? `<span class="trend"> · ${tr}</span>` : ''}<small>${spark(histOf(x))}${x.l ? L('{0} bébés en 2021', fmt(x.l)) : L('Moins de 3 bébés en 2021')} · ${L('Donné {0} fois', fmt(x.t))}</small>`, 'pop');
+  const h = harmony(x); if (h) row(L('Avec {0}', esc(S.surname.trim())), `<b>${h.score}</b>/100 · ${esc(h.notes[0])}`, 'wrap');
+  const sb = sibInfo(x); if (sb) { const w = sb.notes.find(n => !n[0]); row(L('Fratrie'), mark(!w) + esc(w ? w[1] : sb.line), 'wrap'); }
+  const nk = nicks(x); if (nk.length) row(L('Surnoms'), esc(nk.slice(0, 3).join(', ')));
+  if (x.f) row(L('Fête'), esc(fete(x.f)));
+  const warns = playground(x).filter(c => !c[0]); row(L('Récré'), mark(!warns.length) + esc(warns.length ? warns.map(c => c[2]).join(' · ') : L('Rien à signaler')), 'wrap');
+  const v = ggroups.get(x.gk).filter(y => y !== x); if (v.length) row(L('Orthographes'), esc(v.slice(0, 3).map(y => y.n).join(', ')) + (v.length > 3 ? '…' : ''));
+  const seen = new Set([x.k]), kn = (x.c ? kin(x) : kin(x).filter(y => !y.c)).sort((a, b) => b.l - a.l || b.t - a.t).filter(y => !seen.has(y.k) && seen.add(y.k));
+  if (kn.length) row(L('Même racine'), esc(kn.slice(0, 3).map(y => y.n).join(', ')) + (kn.length > 3 ? ` <small class="more">+${kn.length - 3}</small>` : ''));
+  return `<dl class="sc-facts">${rows.join('')}</dl>`;
+}
+function fitCard(card) { // retire les lignes du bas tant que la carte déborde
+  const f = card && card.querySelector('.sc-facts'); if (!f) return;
+  const cs = getComputedStyle(card), lim = () => card.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth) + 1;
+  const low = () => Math.max(...[...f.lastElementChild.children].map(e => e.getBoundingClientRect().bottom));
+  while (f.children.length > 1 && low() > lim()) f.lastElementChild.remove();
+}
 function scardHTML(x, cls) {
-  const v = S.group ? ggroups.get(x.gk).filter(y => y !== x) : [];
-  return `<div class="scard ${cls}" data-g="${x.g}" data-n="${esc(x.n)}" ${cls ? 'aria-hidden="true"' : `tabindex="0" aria-roledescription="${L('carte')}" aria-label="${esc(x.n)}, ${esc(mean(x))}. ${L('Flèche droite : oui, gauche : non.')}"`}>
+  return `<div class="scard ${cls}" data-g="${x.g}" data-n="${esc(x.n)}" ${cls ? 'aria-hidden="true"' : `tabindex="0" aria-roledescription="${L('carte')}" aria-label="${esc(x.n)}, ${esc(ori(x.o))}, ${esc(mean(x))}. ${esc(lvlTxt(x))}. ${L('Flèche droite : oui, gauche : non.')}"`}>
     <div class="stamp yes">${L('Oui !')}</div><div class="stamp no">${L('Non')}</div><div class="stamp sup">${L('Coup de cœur')}</div>
-    <div class="sc-top"><span class="pill g-${x.g}">${G_LABEL[x.g]}</span><span class="pill">${esc(ori(x.o))}</span></div>
+    <div class="sc-top"><span class="pill g-${x.g}">${G_LABEL[x.g]}</span><span class="pill">${esc(ori(x.o))}</span>${!cls && histOf(x) ? `<button class="sc-stats" data-stats="${esc(x.n)}" aria-label="${L('Statistiques de {0}', esc(x.n))}">${ICON.chart}<span>${L('Stats')}</span></button>` : ''}</div>
     <div class="sc-mid"><div class="big"><span>${esc(x.n)}</span></div>
-    <p class="mean">${Q(esc(mean(x)))}</p>
-    ${v.length ? `<p class="variants">${L('Aussi : {0}', esc(v.slice(0, 4).map(y => y.n).join(', ')))}</p>` : ''}
-    ${(nk => nk.length ? `<p class="variants">${L('Surnoms : {0}', esc(nk.slice(0, 3).join(', ')))}</p>` : '')(nicks(x))}</div>
-    <div class="sc-foot">${popHTML(x)}<span>${L('Donné {0} fois', fmt(x.t))}</span></div>
+    <p class="mean">${Q(esc(mean(x)))}</p></div>
+    ${cls ? '' : factsHTML(x)}
   </div>`;
 }
 function renderDeck() {
@@ -692,7 +779,7 @@ function renderDeck() {
   const top = deck.slice(0, 3).map(findName).filter(Boolean);
   if (!top.length) { el.innerHTML = `<div class="empty">${MASCOT('w', 'var(--mint)')}<h3>${L('Vous avez tout vu !')}</h3><p>${L('Plus aucun prénom avec ces critères. Assouplissez-les ou départagez votre liste.')}</p><div class="row center"><a class="btn primary" href="#list">${L('Voir ma liste')}</a><button class="btn" data-rules>${L('Mes critères')}</button><button class="btn" data-hist="nopes">${L('Revoir mes non')}</button></div></div>`; $('#swipeSub').textContent = ''; renderDuo(); renderStyle(); return; }
   el.innerHTML = top.map((x, i) => scardHTML(x, ['', 'behind', 'behind2'][i])).reverse().join('');
-  bindDrag(el.querySelector('.scard:not(.behind):not(.behind2)'));
+  const topCard = el.querySelector('.scard:not(.behind):not(.behind2)'); fitCard(topCard); bindDrag(topCard);
   $('#swipeSub').innerHTML = (S.duo ? L('Au tour de {0}', `<b>${esc(P().name)}</b>`) + ' · ' : '') + PL(deck.length, '{0} prénom à découvrir', '{0} prénoms à découvrir');
   renderDuo(); renderStyle();
 }
@@ -700,7 +787,7 @@ function bindDrag(card) {
   if (!card) return;
   let sx = 0, sy = 0, dx = 0, dy = 0, drag = false;
   const st = { yes: card.querySelector('.stamp.yes'), no: card.querySelector('.stamp.no'), sup: card.querySelector('.stamp.sup') };
-  card.addEventListener('pointerdown', e => { drag = true; sx = e.clientX; sy = e.clientY; card.setPointerCapture(e.pointerId); card.style.transition = 'none'; });
+  card.addEventListener('pointerdown', e => { if (e.target.closest('[data-stats]')) return; drag = true; sx = e.clientX; sy = e.clientY; card.setPointerCapture(e.pointerId); card.style.transition = 'none'; });
   card.addEventListener('pointermove', e => {
     if (!drag) return; dx = e.clientX - sx; dy = e.clientY - sy;
     card.style.transform = `translate(${dx}px,${dy}px) rotate(${dx / 18}deg)`;
@@ -801,6 +888,7 @@ function matchPop(n) {
   document.body.appendChild(d); confetti(); d.querySelector('button').focus();
   d.addEventListener('click', () => d.remove());
 }
+$('#deck').addEventListener('click', e => { const b = e.target.closest('[data-stats]'); if (b) openStats(b.dataset.stats); });
 $('#likeBtn').addEventListener('click', () => decide('like'));
 $('#nopeBtn').addEventListener('click', () => decide('nope'));
 $('#superBtn').addEventListener('click', () => decide('super'));
